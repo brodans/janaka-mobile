@@ -34,3 +34,39 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # --continue menampilkan kesalahan semua modul dalam sekali jalan.
       - run: ./gradlew :androidApp:assembleGithubDebug --continue --console=plain
+
+  layar:
+    name: Jalankan semua layar di emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+      FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+      CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+      CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+      CLOUDINARY_LEAVE_PRESET: ${{ secrets.CLOUDINARY_LEAVE_PRESET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :androidApp:assembleGithubDebug :androidApp:assembleGithubDebugAndroidTest :androidApp:assembleGithubRelease --console=plain
+      - name: Izinkan akselerasi emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/uji-layar.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: layar
+          path: layar

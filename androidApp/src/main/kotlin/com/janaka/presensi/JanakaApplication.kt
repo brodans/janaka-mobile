@@ -32,9 +32,13 @@ import okhttp3.OkHttpClient
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
+import org.koin.core.module.Module
 import org.koin.dsl.module
 
-class JanakaApplication : Application(), SingletonImageLoader.Factory {
+open class JanakaApplication : Application(), SingletonImageLoader.Factory {
+    /** Dimuat terakhir; uji layar mengganti sumber datanya di sini. */
+    protected open val overrides: List<Module> = emptyList()
+
     override fun onCreate() {
         super.onCreate()
         startKoin {
@@ -43,6 +47,7 @@ class JanakaApplication : Application(), SingletonImageLoader.Factory {
                 appModule,
                 dataModule { SyncWorker.retryWhenOnline(this@JanakaApplication) },
                 uiModule,
+                *overrides.toTypedArray(),
             )
         }
         Notifications.createChannels(this)

@@ -8,7 +8,13 @@ Aplikasi presensi pegawai untuk Android, dibuat dengan Kotlin Multiplatform dan 
 - Penolakan lokasi palsu, emulator, akurasi di atas 100 m, dan posisi di luar radius
 - Satu akun terikat ke satu HP; hanya Admin yang dapat mereset
 - Antrean offline dengan waktu server
-- Aktivitas kerja, izin dan cuti, jadwal, riwayat, rekap PDF, informasi, dan pengingat
+- Riwayat, kalender, rekap bulanan (PDF dan CSV), rekap tahunan, dan statistik
+- Kinerja: SKP, disiplin, kegiatan tupoksi, produktivitas, dan perkiraan TPP
+- Aktivitas kerja, izin dan cuti beserta sisa jatahnya, jadwal, dan informasi
+- Kartu pegawai dengan QR dan riwayat kepegawaian
+- Untuk admin instansi: kehadiran pegawai, persetujuan, reset perangkat, dan dispensasi
+- Kunci aplikasi dengan PIN atau biometrik (Android 11 ke atas)
+- Widget layar utama, pintasan ikon, pengingat, dan cek kesiapan HP
 - Pembaruan dari GitHub Releases yang diunduh, diperiksa, dan dipasang dari dalam aplikasi
 
 ## Susunan
@@ -36,17 +42,22 @@ CLOUDINARY_LEAVE_PRESET=
 
 ```bash
 ./gradlew :core:domain:jvmTest
-./gradlew :androidApp:assembleDebug
+./gradlew :androidApp:assembleGithubDebug
 ```
+
+| Varian | Hasil | Pembaruan |
+| --- | --- | --- |
+| `github` | APK di GitHub Releases | Dari dalam aplikasi |
+| `play` | AAB untuk Play Store | Lewat Play Store |
 
 ## Merilis
 
 1. Naikkan `version-name` dan `version-code` di `gradle/libs.versions.toml`.
-2. Dorong tag yang sama, misalnya `v1.0.1`.
+2. Dorong tag yang sama, misalnya `v1.1.1`.
 
-GitHub Actions menguji, menandatangani, dan menerbitkan APK. Secret repo yang dibutuhkan: tujuh nilai di atas, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, dan `KEY_ALIAS`.
+GitHub Actions menguji, menandatangani, dan menerbitkan APK serta AAB. Secret repo yang dibutuhkan: tujuh nilai di atas, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, dan `KEY_ALIAS`.
 
-Kunci penandatanganan harus tetap sama. Bila berganti, pembaruan ditolak dan ID perangkat pegawai ikut berubah.
+Kunci penandatanganan harus tetap sama. Bila berganti, pembaruan ditolak dan ID perangkat pegawai ikut berubah. Play App Signing juga mengganti kunci, jadi pegawai yang pindah dari APK ke versi Play Store perlu memasang ulang dan perangkatnya direset admin.
 
 ## Lisensi pihak ketiga
 

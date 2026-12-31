@@ -39,6 +39,7 @@ android {
         targetSdk = 37
         versionName = libs.versions.version.name.get()
         versionCode = libs.versions.version.code.get().toInt()
+        testInstrumentationRunner = "com.janaka.presensi.WalkRunner"
         configKeys.forEach { buildConfigField("String", it, "\"${secret(it)}\"") }
         // Presensi menolak emulator, jadi hanya ABI ponsel yang dikemas.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -73,6 +74,8 @@ android {
     }
 
     buildTypes {
+        // Uji layar berjalan di emulator x86_64.
+        debug { ndk { abiFilters += "x86_64" } }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -115,4 +118,7 @@ dependencies {
     implementation(libs.coil.okhttp)
     implementation(libs.okhttp)
     implementation(libs.coroutines.core)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.junit)
+    androidTestImplementation(libs.test.uiautomator)
 }
