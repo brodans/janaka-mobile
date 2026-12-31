@@ -1,6 +1,8 @@
 [versions]
-version-name = "1.1.0"
-version-code = "110"
+version-name = "1.1.1"
+# major * 1000000 + minor * 1000 + patch. Aplikasi lama dengan ID yang sama memakai 1000000, dan
+# Android menolak nomor yang lebih kecil dengan pesan "paket tampaknya tidak valid".
+version-code = "1001001"
 
 agp = "9.5.2"
 kotlin = "2.4.21"

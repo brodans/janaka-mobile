@@ -9,7 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  bangun:
+    name: Bangun dan tanda tangani
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -54,13 +55,56 @@ jobs:
           mv "$apk" "JANAKA-Presensi-$VERSION.apk"
           mv "$aab" "JANAKA-Presensi-$VERSION.aab"
 
-      - name: Terbitkan rilis
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" "JANAKA-Presensi-$VERSION.apk" "JANAKA-Presensi-$VERSION.aab" --title "JANAKA Presensi $VERSION" --generate-notes --latest
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket
+          path: JANAKA-Presensi-*
 
       - uses: actions/upload-artifact@v7
         with:
           name: mapping-${{ env.VERSION }}
           path: androidApp/build/outputs/mapping/*/mapping.txt
+
+  # Yang dipasang di sini adalah berkas yang diterbitkan, bukan hasil bangun ulang.
+  pasang:
+    name: Pasang APK rilis (Android API ${{ matrix.api }})
+    needs: bangun
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: paket, path: paket }
+      - name: Izinkan akselerasi emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/uji-pasang.sh paket/*.apk
+
+  terbit:
+    name: Terbitkan
+    needs: pasang
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: paket }
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "JANAKA-Presensi-$VERSION.apk" "JANAKA-Presensi-$VERSION.aab" --title "JANAKA Presensi $VERSION" --notes-file .github/catatan-rilis.md --latest
