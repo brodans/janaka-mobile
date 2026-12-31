@@ -69,7 +69,6 @@ import com.janaka.presensi.ui.components.YearHeatMap
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.reveal
 import com.janaka.presensi.ui.recap
-import com.janaka.presensi.ui.share
 import com.janaka.presensi.ui.theme.LocalStatusColors
 import kotlinx.coroutines.flow.map
 import org.koin.compose.viewmodel.koinViewModel
@@ -176,7 +175,7 @@ fun RecapScreen(onBack: () -> Unit, go: (String) -> Unit) {
             }
             PrimaryButton(
                 "Bagikan rekap PDF",
-                vm::share,
+                vm::sharePdf,
                 busy = busy,
                 icon = Icons.Rounded.PictureAsPdf,
             )

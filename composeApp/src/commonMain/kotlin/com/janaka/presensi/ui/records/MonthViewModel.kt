@@ -24,6 +24,7 @@ import com.janaka.presensi.ui.displayMillis
 import com.janaka.presensi.ui.profiles
 import com.janaka.presensi.ui.recap
 import com.janaka.presensi.ui.recaps
+import com.janaka.presensi.ui.share
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,7 +82,7 @@ class MonthViewModel(
         platform.shareText("Presensi-${s.month}.csv", "text/csv", RecapCsv.of(s.recap))
     }
 
-    fun share() = act {
+    fun sharePdf() = act {
         val s = state.value ?: return@act
         platform.shareRecap(profile.value ?: return@act, s.month, s.recap)
     }
