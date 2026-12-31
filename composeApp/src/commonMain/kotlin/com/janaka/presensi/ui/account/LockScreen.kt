@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,12 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.janaka.presensi.domain.PinResult
 import com.janaka.presensi.domain.Validation
-import com.janaka.presensi.resources.Res
-import com.janaka.presensi.resources.logo_janaka
 import com.janaka.presensi.ui.AppViewModel
 import com.janaka.presensi.ui.SystemBars
 import com.janaka.presensi.ui.components.ConfirmDialog
 import com.janaka.presensi.ui.components.LocalHaptics
+import com.janaka.presensi.ui.components.LogoBadge
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.pressable
 import com.janaka.presensi.ui.rememberBiometric
@@ -64,7 +63,6 @@ import com.janaka.presensi.ui.theme.Brand
 import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import org.jetbrains.compose.resources.painterResource
 
 const val PIN_LENGTH = 6
 
@@ -224,7 +222,7 @@ fun LockScreen(app: AppViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Image(painterResource(Res.drawable.logo_janaka), null, Modifier.size(84.dp))
+        LogoBadge(96.dp)
         Spacer(Modifier.height(20.dp))
         PinPad(
             "Masukkan PIN",

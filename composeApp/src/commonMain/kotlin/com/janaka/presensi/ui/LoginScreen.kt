@@ -1,6 +1,5 @@
 package com.janaka.presensi.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -54,17 +54,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.janaka.presensi.domain.Session
-import com.janaka.presensi.resources.Res
-import com.janaka.presensi.resources.logo_janaka
 import com.janaka.presensi.ui.components.Banner
+import com.janaka.presensi.ui.components.LogoBadge
 import com.janaka.presensi.ui.components.PrimaryButton
 import com.janaka.presensi.ui.components.Tone
+import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.theme.Brand
-import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun LoginScreen(app: AppViewModel) {
-    SystemBars(darkIcons = false)
+    SystemBars(false, MaterialTheme.colorScheme.surface.luminance() > 0.5f)
     val busy by app.busy.collectAsStateWithLifecycle()
     val session by app.session.collectAsStateWithLifecycle()
     var username by rememberSaveable { mutableStateOf("") }
@@ -94,8 +93,8 @@ fun LoginScreen(app: AppViewModel) {
                 .padding(top = 40.dp, bottom = 64.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(painterResource(Res.drawable.logo_janaka), "Logo JANAKA", Modifier.size(116.dp))
-            Spacer(Modifier.height(12.dp))
+            LogoBadge(132.dp)
+            Spacer(Modifier.height(18.dp))
             Text(
                 "JANAKA",
                 color = Brand.Cream,
@@ -104,7 +103,7 @@ fun LoginScreen(app: AppViewModel) {
                 letterSpacing = 5.sp,
             )
             Text(
-                "Presensi pegawai",
+                "Jaringan Navigasi Absensi Kehadiran",
                 color = Brand.Gold,
                 style = MaterialTheme.typography.bodyMedium,
             )

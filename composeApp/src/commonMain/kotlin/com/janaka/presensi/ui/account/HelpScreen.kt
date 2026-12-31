@@ -3,7 +3,6 @@ package com.janaka.presensi.ui.account
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -40,22 +38,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.janaka.presensi.resources.Res
-import com.janaka.presensi.resources.logo_janaka
 import com.janaka.presensi.ui.AppViewModel
 import com.janaka.presensi.ui.Routes
 import com.janaka.presensi.ui.components.EmptyState
 import com.janaka.presensi.ui.components.Entry
 import com.janaka.presensi.ui.components.EntryLine
 import com.janaka.presensi.ui.components.GroupHeader
+import com.janaka.presensi.ui.components.LogoBadge
 import com.janaka.presensi.ui.components.Motion
 import com.janaka.presensi.ui.components.MutedText
 import com.janaka.presensi.ui.components.Page
 import com.janaka.presensi.ui.components.Panel
 import com.janaka.presensi.ui.components.SearchField
 import com.janaka.presensi.ui.components.SectionTitle
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.theme.Brand
-import org.jetbrains.compose.resources.painterResource
 
 private class Topic(val group: String, val question: String, val answer: String)
 
@@ -237,11 +234,7 @@ fun AboutScreen(app: AppViewModel, onBack: () -> Unit) =
                     .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(
-                    painterResource(Res.drawable.logo_janaka),
-                    "Logo JANAKA",
-                    Modifier.size(96.dp),
-                )
+                LogoBadge(124.dp)
                 Text(
                     "JANAKA Presensi",
                     Modifier.padding(top = 12.dp),

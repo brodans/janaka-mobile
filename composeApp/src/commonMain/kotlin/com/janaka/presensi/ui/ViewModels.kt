@@ -11,6 +11,7 @@ import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.LocalStore
 import com.janaka.presensi.domain.MonthPoint
 import com.janaka.presensi.domain.MonthRecap
+import com.janaka.presensi.domain.NetworkMonitor
 import com.janaka.presensi.domain.OutboxRepository
 import com.janaka.presensi.domain.PinResult
 import com.janaka.presensi.domain.Preferences
@@ -32,6 +33,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -101,6 +104,7 @@ class AppViewModel(
     private val updates: UpdateRepository,
     private val store: LocalStore,
     private val platform: Platform,
+    monitor: NetworkMonitor,
     val config: AppConfig,
 ) : ActionViewModel() {
     val session = auth.session
@@ -108,9 +112,18 @@ class AppViewModel(
     val update = updates.state
     val queue = outbox.items
     val updateDismissed = MutableStateFlow(false)
+    val network = monitor.state
 
     init {
         if (store.preferences.value.autoCheckUpdate) viewModelScope.launch { updates.check() }
+        // Begitu internet kembali, antrean langsung dikirim tanpa menunggu pekerjaan latar.
+        viewModelScope.launch {
+            network
+                .map { it.online }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { if (it) onForeground() }
+        }
     }
 
     /** Dipanggil setiap aplikasi kembali ke depan. */

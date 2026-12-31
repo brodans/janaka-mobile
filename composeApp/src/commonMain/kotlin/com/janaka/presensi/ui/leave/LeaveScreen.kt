@@ -52,9 +52,11 @@ import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.LeaveUsage
 import com.janaka.presensi.domain.Permission
 import com.janaka.presensi.ui.AppViewModel
+import com.janaka.presensi.ui.Attachment
 import com.janaka.presensi.ui.Messages
 import com.janaka.presensi.ui.Routes
 import com.janaka.presensi.ui.components.AttachmentField
+import com.janaka.presensi.ui.components.AttachmentView
 import com.janaka.presensi.ui.components.ConfirmDialog
 import com.janaka.presensi.ui.components.DateField
 import com.janaka.presensi.ui.components.EmptyState
@@ -64,7 +66,6 @@ import com.janaka.presensi.ui.components.MeterRow
 import com.janaka.presensi.ui.components.MutedText
 import com.janaka.presensi.ui.components.Page
 import com.janaka.presensi.ui.components.Panel
-import com.janaka.presensi.ui.components.Photo
 import com.janaka.presensi.ui.components.Pill
 import com.janaka.presensi.ui.components.PrimaryButton
 import com.janaka.presensi.ui.components.Refreshable
@@ -73,12 +74,12 @@ import com.janaka.presensi.ui.components.StatusPill
 import com.janaka.presensi.ui.components.TileRow
 import com.janaka.presensi.ui.components.Tone
 import com.janaka.presensi.ui.components.colors
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.periodText
 import com.janaka.presensi.ui.components.reveal
 import com.janaka.presensi.ui.components.reviewStatus
 import com.janaka.presensi.ui.components.tone
-import com.janaka.presensi.ui.rememberImagePicker
 import com.janaka.presensi.ui.theme.LocalStatusColors
 import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
@@ -271,7 +272,7 @@ fun LeaveDetailScreen(id: String, onBack: () -> Unit) {
                     false,
                 )
             }
-            Photo(p.attachmentUrl, "Lampiran", Modifier.reveal(2))
+            AttachmentView(p.attachmentUrl, "Lampiran", Modifier.reveal(2))
             if (p.status in setOf("PENDING", "QUEUED", "FAILED"))
                 OutlinedButton(
                     { asking = true },
@@ -329,8 +330,7 @@ fun LeaveFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
     var start by rememberSaveable { mutableStateOf(vm.today) }
     var end by rememberSaveable { mutableStateOf(vm.today) }
     var reason by rememberSaveable { mutableStateOf("") }
-    var attachment by remember { mutableStateOf<ByteArray?>(null) }
-    val pick = rememberImagePicker { attachment = it }
+    var attachment by remember { mutableStateOf<Attachment?>(null) }
     val type = types.firstOrNull { it.id == typeId }
     val days = Clock.dayCount(start, end)
     // Dikumpulkan di sini supaya pemeriksaan tanggal bentrok memakai data terbaru.
@@ -366,7 +366,7 @@ fun LeaveFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
             type?.let {
                 MutedText(
                     "Maksimal ${it.maxDays} hari." +
-                        if (it.requiresAttachment) " Lampiran foto wajib." else ""
+                        if (it.requiresAttachment) " Lampiran wajib." else ""
                 )
             }
             TileRow {
@@ -393,10 +393,10 @@ fun LeaveFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
                 shape = MaterialTheme.shapes.medium,
                 supportingText = { Text("${reason.length}/1000") },
             )
-            AttachmentField(attachment, "Pilih foto lampiran", pick) { attachment = null }
+            AttachmentField(attachment, { attachment = it }) { attachment = null }
             PrimaryButton(
                 "Kirim pengajuan",
-                { vm.submit(type, start, end, reason, attachment, onDone) },
+                { vm.submit(type, start, end, reason, attachment?.bytes, onDone) },
                 busy = busy,
             )
         }

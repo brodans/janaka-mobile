@@ -54,7 +54,8 @@ class WalkTest {
     }
 
     private fun tap(text: String, name: String? = null): Boolean {
-        val target = scrollTo(By.text(text)) ?: scrollTo(By.desc(text))
+        val target =
+            find(By.text(text), 2_000) ?: find(By.desc(text), 700) ?: scrollTo(By.text(text))
         if (target == null) {
             missing += text
             shot("HILANG-$text")
@@ -95,6 +96,10 @@ class WalkTest {
         down("beranda")
         tap("Riwayat", "tab-riwayat")
         tap("Izin", "tab-izin")
+        tap("Ajukan izin", "form-izin")
+        tap("Tambah lampiran", "pilih-lampiran")
+        device.pressBack()
+        back()
         tap("Profil", "tab-profil")
         down("profil")
         tap("Beranda")
@@ -137,13 +142,15 @@ class WalkTest {
         find(By.text("Lanjut"))
         shot("pengenalan")
         while (find(By.text("Lanjut"), 1_500)?.click() != null) Thread.sleep(700)
-        tap("Mulai", "masuk")
+        tap("Mulai")
+        assertTrue("Layar masuk tidak terbuka", find(By.text("Masuk ke akun Anda"), 15_000) != null)
+        shot("masuk")
         val fields = device.findObjects(By.clazz("android.widget.EditText"))
         fields[0].text = "contoh"
         fields[1].text = "contoh"
-        device.pressBack()
+        shot("masuk-terisi")
         find(By.text("Masuk"))?.click()
-        assertTrue("Beranda tidak terbuka", find(By.text("Beranda"), 10_000) != null)
+        assertTrue("Beranda tidak terbuka", find(By.text("Beranda"), 20_000) != null)
         store.update { it.copy(theme = "LIGHT") }
         walk()
         store.update { it.copy(theme = "DARK") }

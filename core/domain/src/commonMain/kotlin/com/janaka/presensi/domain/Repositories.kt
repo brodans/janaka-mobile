@@ -155,6 +155,23 @@ interface OutboxRepository {
     suspend fun discard(id: String)
 }
 
+enum class NetworkKind(val label: String) {
+    NONE("Tidak ada internet"),
+    WIFI("Wi-Fi"),
+    CELLULAR("Data seluler"),
+    OTHER("Internet lain"),
+}
+
+/** [metered] berarti pemakaiannya mengurangi kuota. */
+data class NetworkState(val kind: NetworkKind, val metered: Boolean) {
+    val online: Boolean
+        get() = kind != NetworkKind.NONE
+}
+
+interface NetworkMonitor {
+    val state: StateFlow<NetworkState>
+}
+
 interface TrustedClock {
     /** Waktu server; null bila belum pernah sinkron sejak HP dinyalakan. */
     fun nowMillis(): Long?

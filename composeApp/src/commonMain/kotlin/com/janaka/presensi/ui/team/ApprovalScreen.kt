@@ -43,6 +43,7 @@ import com.janaka.presensi.domain.Profile
 import com.janaka.presensi.domain.ReviewStatus
 import com.janaka.presensi.domain.WorkTask
 import com.janaka.presensi.ui.Messages
+import com.janaka.presensi.ui.components.AttachmentView
 import com.janaka.presensi.ui.components.Avatar
 import com.janaka.presensi.ui.components.Banner
 import com.janaka.presensi.ui.components.ConfirmDialog
@@ -61,6 +62,7 @@ import com.janaka.presensi.ui.components.SkeletonList
 import com.janaka.presensi.ui.components.StatusPill
 import com.janaka.presensi.ui.components.TileRow
 import com.janaka.presensi.ui.components.Tone
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.periodText
 import com.janaka.presensi.ui.components.reviewStatus
@@ -231,7 +233,7 @@ private fun LeaveTab(
                 Modifier.padding(top = 6.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Photo(
+            AttachmentView(
                 p.attachmentUrl,
                 "Lampiran ${p.userName}",
                 Modifier.padding(top = 10.dp),

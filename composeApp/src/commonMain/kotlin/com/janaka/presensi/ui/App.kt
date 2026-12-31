@@ -1,3 +1,5 @@
+@file:OptIn(FlowPreview::class)
+
 package com.janaka.presensi.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -82,6 +84,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.savedstate.read
+import com.janaka.presensi.domain.NetworkKind
 import com.janaka.presensi.domain.Profile
 import com.janaka.presensi.domain.Session
 import com.janaka.presensi.ui.account.AboutScreen
@@ -101,6 +104,7 @@ import com.janaka.presensi.ui.components.LocalSnackbar
 import com.janaka.presensi.ui.components.Motion
 import com.janaka.presensi.ui.components.MutedText
 import com.janaka.presensi.ui.components.ProvideHaptics
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.pressable
 import com.janaka.presensi.ui.home.HomeScreen
@@ -129,8 +133,13 @@ import com.janaka.presensi.ui.team.TeamScreen
 import com.janaka.presensi.ui.theme.Brand
 import com.janaka.presensi.ui.theme.JanakaTheme
 import com.janaka.presensi.ui.theme.isDark
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -269,9 +278,25 @@ private fun Main(app: AppViewModel, dark: Boolean, target: String?, onTargetOpen
     val me = rememberUpdatedState((session as? Session.Active)?.profile)
     val isStaff = me.value?.isStaff == true
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
+    val immersive = route == Routes.PUNCH || route == Routes.PIN
     SystemBars(
-        darkIcons = !dark && route != null && route !in setOf(Routes.HOME, Routes.PUNCH, Routes.PIN)
+        darkIcons = !dark && route != null && route != Routes.HOME && !immersive,
+        darkNavigation = !dark && !immersive,
     )
+    LaunchedEffect(Unit) {
+        // Perpindahan Wi-Fi ke seluler sempat terputus sesaat; yang diberitahukan hanya hasilnya.
+        app.network
+            .map { it.kind }
+            .debounce(1_500)
+            .distinctUntilChanged()
+            .drop(1)
+            .collect {
+                snackbar.showSnackbar(
+                    if (it == NetworkKind.NONE) "Internet terputus. Data tetap disimpan di HP."
+                    else "Tersambung lewat ${it.label}."
+                )
+            }
+    }
     LaunchedEffect(target, route != null) {
         if (target == null || route == null) return@LaunchedEffect
         if (target in Routes.EXTERNAL) nav.go(target)

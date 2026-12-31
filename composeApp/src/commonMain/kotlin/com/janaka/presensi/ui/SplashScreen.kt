@@ -8,7 +8,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,12 +32,11 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.janaka.presensi.resources.Res
-import com.janaka.presensi.resources.logo_janaka
+import com.janaka.presensi.ui.components.LogoBadge
 import com.janaka.presensi.ui.theme.Brand
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 
 /** Ukuran dan posisi logo sama dengan splash sistem, sehingga perpindahannya tidak terlihat. */
 @Composable
@@ -87,11 +85,7 @@ fun SplashScreen(onDone: () -> Unit) {
                 style = Stroke(1.dp.toPx()),
             )
         }
-        Image(
-            painterResource(Res.drawable.logo_janaka),
-            "Logo JANAKA",
-            Modifier.size(144.dp).scale(scale.value),
-        )
+        LogoBadge(148.dp, Modifier.scale(scale.value))
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = 72.dp)

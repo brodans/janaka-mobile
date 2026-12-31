@@ -44,7 +44,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.janaka.presensi.ui.AppPermission
 import com.janaka.presensi.ui.SystemBars
+import com.janaka.presensi.ui.components.LogoBadge
 import com.janaka.presensi.ui.components.PrimaryButton
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.rememberPermissions
 import com.janaka.presensi.ui.theme.Brand
 import kotlin.math.abs
@@ -58,7 +60,7 @@ private val SLIDES =
         Slide(
             Icons.Rounded.Face,
             "Presensi dengan wajah",
-            "Arahkan wajah ke bingkai lalu kedipkan mata. Foto terambil sendiri dan diberi watermark waktu serta lokasi.",
+            "Ikuti petunjuk singkat seperti tersenyum lalu berkedip. Foto terambil sendiri dan diberi watermark waktu serta lokasi.",
         ),
         Slide(
             Icons.Rounded.LocationOn,
@@ -97,8 +99,10 @@ fun OnboardingScreen(onDone: () -> Unit) {
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            LogoBadge(44.dp, Modifier.padding(start = 12.dp))
             if (!last) TextButton(onDone) { Text("Lewati", color = Brand.GoldSoft) }
         }
         HorizontalPager(pager, Modifier.weight(1f)) { i ->

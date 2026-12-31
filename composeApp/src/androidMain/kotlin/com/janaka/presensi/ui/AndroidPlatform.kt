@@ -5,8 +5,6 @@ import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -70,15 +68,9 @@ class AndroidPlatform(private val context: Context, http: OkHttpClient) : Platfo
         )
 
     override fun deviceStatus(): DeviceStatus {
-        val network = context.getSystemService(ConnectivityManager::class.java)
-        val online =
-            network
-                .getNetworkCapabilities(network.activeNetwork)
-                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
         return DeviceStatus(
             model = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}",
             system = "Android ${Build.VERSION.RELEASE}",
-            online = online,
             automaticTime =
                 Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 0) == 1,
             notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),

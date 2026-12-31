@@ -13,9 +13,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +37,7 @@ import com.janaka.presensi.domain.Activity
 import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.DayRecap
 import com.janaka.presensi.domain.DayStatus
+import com.janaka.presensi.domain.NetworkKind
 import com.janaka.presensi.domain.TeamGroup
 
 fun DayRecap.tone(): Tone =
@@ -165,4 +170,12 @@ fun ActivityRow(a: Activity, modifier: Modifier = Modifier, onClick: () -> Unit)
             Spacer(Modifier.width(8.dp))
             StatusPill(a.status)
         }
+    }
+
+fun NetworkKind.icon(): ImageVector =
+    when (this) {
+        NetworkKind.NONE -> Icons.Rounded.CloudOff
+        NetworkKind.WIFI -> Icons.Rounded.Wifi
+        NetworkKind.CELLULAR -> Icons.Rounded.SignalCellularAlt
+        NetworkKind.OTHER -> Icons.Rounded.Language
     }

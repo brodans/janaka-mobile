@@ -1,6 +1,7 @@
 package com.janaka.presensi
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +20,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Tanpa ini Android melapisi bilah navigasi tiga tombol dengan warna abu-abu.
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         if (savedInstanceState == null) target = intent.getStringExtra(TARGET)
         setContent { JanakaApp(target, { target = null }) }
     }

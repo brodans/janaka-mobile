@@ -2,6 +2,7 @@ package com.janaka.presensi.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -62,6 +63,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +78,7 @@ import com.janaka.presensi.resources.logo_janaka
 import com.janaka.presensi.ui.components.LocalSnackbar
 import com.janaka.presensi.ui.components.PrimaryButton
 import com.janaka.presensi.ui.components.colors
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.theme.Brand
 import kotlinx.coroutines.launch
@@ -208,7 +212,7 @@ private fun CameraStage(ui: PunchUi, busy: Boolean, vm: PunchViewModel) {
         animateColorAsState(
             when {
                 !ui.ready -> Bad
-                hint == FaceHint.BLINK || hint == FaceHint.CAPTURING -> Good
+                hint.step != null -> Good
                 else -> Color.White
             }
         )
@@ -275,6 +279,7 @@ private fun CameraStage(ui: PunchUi, busy: Boolean, vm: PunchViewModel) {
                         busy -> "Menyiapkan foto"
                         else -> hint.text
                     }
+            if (ui.ready && !busy && cameraError == null) LivenessSteps(hint.step ?: 0)
             Text(
                 text,
                 Modifier.fillMaxWidth(),
@@ -459,3 +464,22 @@ private fun Finished(mode: PunchMode, done: PunchPhase.Finished, onClose: () -> 
         PrimaryButton("Selesai", onClose, gold = true)
     }
 }
+
+/** Dua langkah bukti hidup: gerakan acak, lalu kedipan. */
+@Composable
+private fun LivenessSteps(step: Int) =
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = if (step == 0) "Atur posisi wajah" else "Langkah $step dari 2"
+        },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        repeat(2) { i ->
+            val width by animateDpAsState(if (step == i + 1) 36.dp else 18.dp)
+            Box(
+                Modifier.size(width, 5.dp)
+                    .clip(CircleShape)
+                    .background(if (i < step) Good else Color(0x55FFFFFF))
+            )
+        }
+    }

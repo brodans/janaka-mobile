@@ -46,8 +46,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.TaskForm
 import com.janaka.presensi.domain.WorkTask
+import com.janaka.presensi.ui.Attachment
 import com.janaka.presensi.ui.Messages
 import com.janaka.presensi.ui.components.AttachmentField
+import com.janaka.presensi.ui.components.AttachmentView
 import com.janaka.presensi.ui.components.Banner
 import com.janaka.presensi.ui.components.DateField
 import com.janaka.presensi.ui.components.EmptyState
@@ -58,7 +60,6 @@ import com.janaka.presensi.ui.components.MonthPicker
 import com.janaka.presensi.ui.components.MutedText
 import com.janaka.presensi.ui.components.Page
 import com.janaka.presensi.ui.components.Panel
-import com.janaka.presensi.ui.components.Photo
 import com.janaka.presensi.ui.components.PillTabs
 import com.janaka.presensi.ui.components.PrimaryButton
 import com.janaka.presensi.ui.components.SearchField
@@ -69,10 +70,10 @@ import com.janaka.presensi.ui.components.StatusPill
 import com.janaka.presensi.ui.components.TileRow
 import com.janaka.presensi.ui.components.TimeField
 import com.janaka.presensi.ui.components.Tone
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.reviewStatus
 import com.janaka.presensi.ui.components.tone
-import com.janaka.presensi.ui.rememberImagePicker
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
@@ -130,7 +131,7 @@ fun TaskDetail(t: WorkTask) {
     InfoRow(if (t.fromActivity) "Lokasi" else "Uraian", t.note)
     if (t.letterNumber.isNotBlank()) InfoRow("Nomor surat", t.letterNumber)
     if (t.reviewedBy.isNotBlank()) InfoRow("Diverifikasi oleh", t.reviewedBy)
-    Photo(t.attachmentUrl, "Bukti kegiatan", Modifier.padding(top = 8.dp))
+    AttachmentView(t.attachmentUrl, "Bukti kegiatan", Modifier.padding(top = 8.dp))
 }
 
 @Composable
@@ -258,9 +259,8 @@ fun TaskFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
     var endDay by rememberSaveable { mutableStateOf(vm.today) }
     var startTime by rememberSaveable { mutableStateOf("08:00") }
     var endTime by rememberSaveable { mutableStateOf("10:00") }
-    var attachment by remember { mutableStateOf<ByteArray?>(null) }
+    var attachment by remember { mutableStateOf<Attachment?>(null) }
     var choosing by remember { mutableStateOf(false) }
-    val pick = rememberImagePicker { attachment = it }
     val form = TaskForm(kind, title, note, letter, startDay, startTime, endDay, endTime)
     Messages(vm.messages)
     Page("Catat kegiatan", onBack) { pad ->
@@ -341,8 +341,12 @@ fun TaskFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
             )
-            AttachmentField(attachment, "Pilih foto bukti", pick) { attachment = null }
-            PrimaryButton("Kirim kegiatan", { vm.submit(form, attachment, onDone) }, busy = busy)
+            AttachmentField(attachment, { attachment = it }) { attachment = null }
+            PrimaryButton(
+                "Kirim kegiatan",
+                { vm.submit(form, attachment?.bytes, onDone) },
+                busy = busy,
+            )
         }
     }
     if (choosing) {

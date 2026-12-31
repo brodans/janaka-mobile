@@ -1,6 +1,7 @@
 package com.janaka.presensi.data
 
 import com.janaka.presensi.domain.AppConfig
+import com.janaka.presensi.domain.Files
 import com.janaka.presensi.domain.UserError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +19,9 @@ class Uploader(private val http: OkHttpClient, private val config: AppConfig) {
         withContext(Dispatchers.IO) {
             val preset =
                 config.leavePreset.takeIf { leave && it.isNotBlank() } ?: config.uploadPreset
+            val pdf = Files.isPdf(bytes)
+            // Titik unggah `image` juga menerima PDF, dan aturan server hanya mengizinkan alamat
+            // itu.
             val body =
                 MultipartBody.Builder()
                     .setType(MultipartBody.FORM)
@@ -25,8 +29,10 @@ class Uploader(private val http: OkHttpClient, private val config: AppConfig) {
                     .addFormDataPart("folder", folder)
                     .addFormDataPart(
                         "file",
-                        "foto.jpg",
-                        bytes.toRequestBody("image/jpeg".toMediaType()),
+                        if (pdf) "lampiran.pdf" else "foto.jpg",
+                        bytes.toRequestBody(
+                            (if (pdf) "application/pdf" else "image/jpeg").toMediaType()
+                        ),
                     )
                     .build()
             val request =
@@ -38,7 +44,9 @@ class Uploader(private val http: OkHttpClient, private val config: AppConfig) {
                 val text = res.body.string()
                 // 4xx tidak akan berhasil bila diulang, selain batas laju.
                 if (res.code in 400..499 && res.code != 429 && res.code != 408)
-                    throw UserError("Foto ditolak server penyimpanan (${res.code}).")
+                    throw UserError(
+                        "${if (pdf) "PDF" else "Foto"} ditolak server penyimpanan (${res.code})."
+                    )
                 check(res.isSuccessful) { "HTTP ${res.code}" }
                 json
                     .parseToJsonElement(text)

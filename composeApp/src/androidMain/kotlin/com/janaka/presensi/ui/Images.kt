@@ -7,8 +7,25 @@ import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
+internal const val PHOTO_BYTES = 450 * 1024
+internal const val ATTACHMENT_BYTES = 700 * 1024
+
 internal fun Bitmap.toJpeg(quality: Int = 88): ByteArray =
     ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+
+/**
+ * Mutu diturunkan bertahap hanya bila hasilnya melebihi [limit]. Berhenti di 64 karena di bawahnya
+ * tulisan pada watermark dan surat mulai rusak.
+ */
+internal fun Bitmap.toCompactJpeg(limit: Int): ByteArray {
+    var quality = 88
+    var jpeg = toJpeg(quality)
+    while (jpeg.size > limit && quality > 64) {
+        quality -= 8
+        jpeg = toJpeg(quality)
+    }
+    return jpeg
+}
 
 /** Memutar dan mengecilkan dalam satu langkah agar memori puncak tetap rendah. */
 internal fun Bitmap.fitted(maxSide: Int, rotation: Int = 0): Bitmap {

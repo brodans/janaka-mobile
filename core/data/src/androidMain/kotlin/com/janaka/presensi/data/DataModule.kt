@@ -4,6 +4,7 @@ import com.janaka.presensi.domain.AuthRepository
 import com.janaka.presensi.domain.DeviceGuard
 import com.janaka.presensi.domain.LocalStore
 import com.janaka.presensi.domain.LocationSource
+import com.janaka.presensi.domain.NetworkMonitor
 import com.janaka.presensi.domain.OutboxRepository
 import com.janaka.presensi.domain.PerformanceRepository
 import com.janaka.presensi.domain.TeamRepository
@@ -31,6 +32,7 @@ fun dataModule(onQueued: () -> Unit): Module = module {
     }
     single { Firebase(androidContext(), get()) }
     single { Uploader(get(), get()) }
+    single<NetworkMonitor> { NetworkMonitorImpl(androidContext()) }
     single<LocalStore> { LocalStoreImpl(androidContext()) }
     single<DeviceGuard> { DeviceGuardImpl(androidContext()) }
     single<TrustedClock> { ServerClock(androidContext(), get()) }

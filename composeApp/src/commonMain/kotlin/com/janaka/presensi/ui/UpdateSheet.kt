@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,10 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.janaka.presensi.domain.Files
 import com.janaka.presensi.domain.UpdateState
 import com.janaka.presensi.ui.components.Banner
 import com.janaka.presensi.ui.components.PrimaryButton
 import com.janaka.presensi.ui.components.Tone
+import com.janaka.presensi.ui.components.icon
+import com.janaka.presensi.ui.components.label
 import kotlin.math.max
 import kotlinx.coroutines.flow.update
 
@@ -44,6 +48,7 @@ fun UpdateSheet(app: AppViewModel) {
             else -> null
         }
     if (release == null || dismissed) return
+    val network by app.network.collectAsStateWithLifecycle()
     ModalBottomSheet(
         { app.updateDismissed.value = true },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -64,6 +69,13 @@ fun UpdateSheet(app: AppViewModel) {
                 Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                     Text(release.notes, style = MaterialTheme.typography.bodyMedium)
                 }
+            if (network.metered && state is UpdateState.Available)
+                Banner(
+                    "Memakai ${network.kind.label}",
+                    "Unduhan ${Files.size(release.sizeBytes)} akan mengurangi kuota.",
+                    Tone.WARNING,
+                    network.kind.icon(),
+                )
             when (val s = state) {
                 is UpdateState.Downloading -> {
                     LinearProgressIndicator({ s.progress }, Modifier.fillMaxWidth())

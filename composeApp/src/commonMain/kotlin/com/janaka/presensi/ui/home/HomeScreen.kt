@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.DayStatus
 import com.janaka.presensi.domain.Info
+import com.janaka.presensi.domain.NetworkState
 import com.janaka.presensi.domain.PunchState
 import com.janaka.presensi.domain.RichText
 import com.janaka.presensi.domain.Schedule
@@ -94,6 +95,7 @@ import com.janaka.presensi.ui.components.SectionTitle
 import com.janaka.presensi.ui.components.SkeletonList
 import com.janaka.presensi.ui.components.Tone
 import com.janaka.presensi.ui.components.colors
+import com.janaka.presensi.ui.components.icon
 import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.components.reveal
 import com.janaka.presensi.ui.components.tone
@@ -114,6 +116,7 @@ fun HomeScreen(app: AppViewModel, bottom: @Composable () -> Unit, go: (String) -
     val state by vm.state.collectAsStateWithLifecycle()
     val infos by vm.infos.collectAsStateWithLifecycle()
     val unread by vm.unread.collectAsStateWithLifecycle()
+    val network by app.network.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = bottom,
@@ -132,7 +135,7 @@ fun HomeScreen(app: AppViewModel, bottom: @Composable () -> Unit, go: (String) -
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = pad.calculateBottomPadding() + 12.dp),
             ) {
-                item(key = "kepala") { Hero(s, vm.now, unread, go) }
+                item(key = "kepala") { Hero(s, vm.now, unread, network, go) }
                 item(key = "pesan") { Alerts(s, app, go) }
                 item(key = "menu") { QuickMenu(s, Modifier.reveal(0), go) }
                 if (s.profile.isStaff) item(key = "tim") { StaffCard(Modifier.reveal(1), go) }
@@ -223,7 +226,13 @@ private fun LiveClock(now: StateFlow<Long>) {
 }
 
 @Composable
-private fun Hero(s: HomeState, now: StateFlow<Long>, unread: Int, go: (String) -> Unit) {
+private fun Hero(
+    s: HomeState,
+    now: StateFlow<Long>,
+    unread: Int,
+    network: NetworkState,
+    go: (String) -> Unit,
+) {
     Box(
         Modifier.fillMaxWidth()
             .clip(HERO)
@@ -282,6 +291,11 @@ private fun Hero(s: HomeState, now: StateFlow<Long>, unread: Int, go: (String) -
                     ?: s.schedule.note.ifBlank { "Tidak ada jadwal" },
             )
             HeroLine(Icons.Rounded.LocationOn, s.zone?.name ?: "Lokasi kerja belum diatur")
+            HeroLine(
+                network.kind.icon(),
+                if (network.online) "Tersambung lewat ${network.kind.label}"
+                else "Tanpa internet, data disimpan di HP",
+            )
             Spacer(Modifier.height(16.dp))
             val shown = (s.punch as? PunchState.CanCheckOut)?.attendance ?: s.attendance
             Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

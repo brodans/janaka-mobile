@@ -48,7 +48,6 @@ interface Platform {
 data class DeviceStatus(
     val model: String,
     val system: String,
-    val online: Boolean,
     val automaticTime: Boolean,
     val notifications: Boolean,
     val batteryUnrestricted: Boolean,
@@ -61,8 +60,21 @@ enum class FaceHint(val text: String) {
     CLOSER("Dekatkan wajah ke kamera"),
     CENTER("Geser wajah ke tengah bingkai"),
     STRAIGHT("Hadapkan wajah lurus ke kamera"),
+    SMILE("Tersenyum ke kamera"),
+    TURN("Toleh pelan ke samping, lalu kembali"),
     BLINK("Kedipkan mata untuk mengambil foto"),
-    CAPTURING("Tahan sebentar"),
+    CAPTURING("Tahan sebentar");
+
+    /** Langkah bukti hidup, mulai dari 1; null bila posisi wajah belum pas. */
+    val step: Int?
+        get() =
+            when (this) {
+                SMILE,
+                TURN -> 1
+                BLINK,
+                CAPTURING -> 2
+                else -> null
+            }
 }
 
 enum class AppPermission {
@@ -78,8 +90,8 @@ class PermissionRequest(
 )
 
 /**
- * Pada mode selfie foto diambil otomatis setelah kedipan, selama [enabled]. Pada mode biasa foto
- * diambil setiap [shutter] bertambah.
+ * Pada mode selfie foto diambil otomatis setelah bukti hidup selesai, selama [enabled]. Pada mode
+ * biasa foto diambil setiap [shutter] bertambah.
  */
 @Composable
 expect fun CameraPane(
@@ -97,7 +109,23 @@ expect fun CameraPane(
 /** Mengembalikan peluncur galeri; hasilnya JPEG yang sudah diperkecil. */
 @Composable expect fun rememberImagePicker(onPicked: (ByteArray) -> Unit): () -> Unit
 
-@Composable expect fun SystemBars(darkIcons: Boolean)
+/** Lampiran siap kirim. [cover] adalah gambarnya sendiri, atau halaman pertama PDF. */
+class Attachment(val name: String, val bytes: ByteArray, val cover: ByteArray, val pages: Int = 0) {
+    val isPdf: Boolean
+        get() = pages > 0
+}
+
+class AttachmentPicker(
+    val camera: () -> Unit,
+    val gallery: () -> Unit,
+    val document: () -> Unit,
+)
+
+/** Foto diperkecil lebih dulu; PDF diperiksa bisa dibuka dan tidak melebihi batas ukuran. */
+@Composable expect fun rememberAttachmentPicker(onPicked: (Attachment) -> Unit): AttachmentPicker
+
+/** Warna ikon bilah status dan bilah navigasi mengikuti latar layar yang sedang tampil. */
+@Composable expect fun SystemBars(darkIcons: Boolean, darkNavigation: Boolean = darkIcons)
 
 /** Pemindai sidik jari atau wajah; null bila HP tidak mendukung atau belum mendaftarkannya. */
 @Composable expect fun rememberBiometric(onSuccess: () -> Unit): (() -> Unit)?

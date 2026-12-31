@@ -44,6 +44,8 @@ import com.janaka.presensi.domain.DeviceGuard
 import com.janaka.presensi.domain.Fix
 import com.janaka.presensi.domain.Geo
 import com.janaka.presensi.domain.LocationSource
+import com.janaka.presensi.domain.NetworkKind
+import com.janaka.presensi.domain.NetworkMonitor
 import com.janaka.presensi.domain.PunchRules
 import com.janaka.presensi.domain.Schedule
 import com.janaka.presensi.domain.TrustedClock
@@ -58,6 +60,7 @@ import com.janaka.presensi.ui.components.Page
 import com.janaka.presensi.ui.components.Panel
 import com.janaka.presensi.ui.components.SectionTitle
 import com.janaka.presensi.ui.components.Tone
+import com.janaka.presensi.ui.components.label
 import com.janaka.presensi.ui.displayMillis
 import com.janaka.presensi.ui.profiles
 import com.janaka.presensi.ui.rememberPermissions
@@ -90,7 +93,9 @@ class ReadinessViewModel(
     private val location: LocationSource,
     private val clock: TrustedClock,
     private val guard: DeviceGuard,
+    monitor: NetworkMonitor,
 ) : ViewModel() {
+    val network = monitor.state
     private val refresh = MutableStateFlow(0)
 
     val state: StateFlow<ReadinessState?> =
@@ -144,6 +149,7 @@ fun ReadinessScreen(onBack: () -> Unit) {
     val camera = rememberPermissions(AppPermission.CAMERA)
     val place = rememberPermissions(AppPermission.LOCATION)
     val state by vm.state.collectAsStateWithLifecycle()
+    val network by vm.network.collectAsStateWithLifecycle()
     var device by remember { mutableStateOf(platform.deviceStatus()) }
     // Pengguna sering kembali dari setelan sistem; hasilnya langsung diperiksa ulang.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -236,9 +242,13 @@ fun ReadinessScreen(onBack: () -> Unit) {
             listOf(
                 Check(
                     "Internet",
-                    if (device.online) "Terhubung"
+                    if (network.online)
+                        "Terhubung lewat ${network.kind.label}" +
+                            if (network.metered && network.kind == NetworkKind.WIFI)
+                                ", kuota terbatas"
+                            else ""
                     else "Tidak terhubung. Presensi tetap bisa dan dikirim nanti.",
-                    device.online,
+                    network.online,
                 ),
                 Check(
                     "Tanggal dan jam otomatis",

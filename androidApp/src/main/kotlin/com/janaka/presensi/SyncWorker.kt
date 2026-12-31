@@ -57,8 +57,19 @@ class SyncWorker(context: Context, params: WorkerParameters) :
                     "reject-${it.id}",
                     "Kiriman ditolak",
                     it.rejection.orEmpty(),
+                    "outbox",
                 )
             }
+        val sent = before.count { id -> outbox.items.value.none { it.id == id } }
+        if (sent > 0)
+            Notifications.post(
+                applicationContext,
+                store,
+                Notifications.INFO,
+                "sent-${System.currentTimeMillis()}",
+                "$sent kiriman terkirim",
+                "Data yang tadi menunggu jaringan sudah diterima server.",
+            )
         val waiting = outbox.items.value.any { it.uid == profile.uid && it.rejection == null }
 
         news(

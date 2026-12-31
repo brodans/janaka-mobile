@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
 import com.janaka.presensi.domain.Clock
+import com.janaka.presensi.domain.Files
 import com.janaka.presensi.domain.OutboxItem
 import com.janaka.presensi.domain.OutboxRepository
 import com.janaka.presensi.domain.Payload
@@ -62,7 +63,11 @@ class OutboxRepositoryImpl(
                 throw UserError("Presensi ini sudah ada di antrean.")
             }
             val id = UUID.randomUUID().toString()
-            val file = photo?.let { File(dir, "$id.jpg").apply { writeBytes(it) }.name }
+            val file = photo?.let {
+                File(dir, if (Files.isPdf(it)) "$id.pdf" else "$id.jpg")
+                    .apply { writeBytes(it) }
+                    .name
+            }
             // Kiriman lama yang ditolak untuk slot yang sama digantikan.
             change { list ->
                 list.filterNot {
@@ -108,9 +113,8 @@ class OutboxRepositoryImpl(
                                 e.isDenied ->
                                     "Ditolak server. Data tidak sesuai aturan atau periode sudah dikunci."
                                 else -> null
-                            }
-                                ?: break // Gangguan jaringan: sisanya menunggu agar urutan tetap
-                                         // terjaga.
+                            } ?: break // Gangguan jaringan: sisanya menunggu agar urutan tetap
+                        // terjaga.
                         change { list ->
                             list.map { if (it.id == item.id) it.copy(rejection = reason) else it }
                         }
@@ -123,7 +127,8 @@ class OutboxRepositoryImpl(
         var item = queued
         val file = item.photoFile?.let { File(dir, it) }
         if (item.photoUrl.isBlank() && file != null) {
-            if (!file.exists()) throw UserError("Berkas foto hilang dari HP. Ulangi pengiriman.")
+            if (!file.exists())
+                throw UserError("Berkas lampiran hilang dari HP. Ulangi pengiriman.")
             val url =
                 withTimeout(90_000) {
                     uploader.upload(

@@ -49,7 +49,7 @@ internal class Stamper(private val context: Context, http: OkHttpClient) {
                 else null
             val out = photo.copy(Bitmap.Config.ARGB_8888, true)
             draw(Canvas(out), out.width.toFloat(), out.height.toFloat(), s, map)
-            out.toJpeg()
+            out.toCompactJpeg(PHOTO_BYTES)
         }
 
     private fun text(size: Float, color: Int, bold: Boolean = false) =
