@@ -16,6 +16,8 @@ data class DayRecap(
     val missingCheckOut: Boolean = false,
     val workMinutes: Int = 0,
     val note: String = "",
+    val leaveType: String = "",
+    val leaveTypeId: String = "",
 )
 
 data class MonthRecap(val days: List<DayRecap>) {
@@ -59,7 +61,7 @@ object Recap {
         val base = DayRecap(day, DayStatus.BELUM, shift, inTime, outTime)
 
         permissions.firstOrNull { it.status == "APPROVED" && day in it.startDate..it.endDate }
-            ?.let { return base.copy(status = DayStatus.IZIN, note = it.typeName.ifBlank { "Izin" }) }
+            ?.let { return base.copy(status = DayStatus.IZIN, note = it.typeName.ifBlank { "Izin" }, leaveType = it.typeName, leaveTypeId = it.typeId) }
         exemptions.firstOrNull { it.tanggal == day }?.let {
             val status = if (it.jenis == "KEGIATAN") DayStatus.KEGIATAN else DayStatus.KENDALA
             return base.copy(status = status, note = it.keterangan.ifBlank { status.label })

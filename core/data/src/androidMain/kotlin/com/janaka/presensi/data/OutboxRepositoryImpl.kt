@@ -135,6 +135,7 @@ class OutboxRepositoryImpl(
         is Payload.Punch -> "janaka_attendance"
         is Payload.Report -> "janaka_activity"
         is Payload.Leave -> "janaka/izin"
+        is Payload.Task -> "janaka_tukin"
     }
 
     /** Kunci mengikuti `validPunchFields` dan daftar beku presensi pulang pada firestore.rules. */
@@ -184,6 +185,19 @@ class OutboxRepositoryImpl(
                 "accuracyMeters" to p.fix?.accuracyMeters,
                 "address" to p.address,
                 "attendanceId" to "${item.uid}_${p.recordDate}",
+                "createdAt" to now,
+                "updatedAt" to now,
+            )
+            is Payload.Task -> db.collection("tukin").document(item.id) to who + mapOf(
+                "tanggal" to p.recordDate,
+                "jenis" to p.kind,
+                "tugas" to p.title,
+                "keterangan" to p.note,
+                "noSurat" to p.letterNumber,
+                "tglMulai" to p.start,
+                "tglSelesai" to p.end,
+                "lampiran" to item.photoUrl,
+                "status" to "PENDING",
                 "createdAt" to now,
                 "updatedAt" to now,
             )

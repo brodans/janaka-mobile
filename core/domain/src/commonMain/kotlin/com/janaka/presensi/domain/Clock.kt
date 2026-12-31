@@ -16,6 +16,7 @@ object Clock {
     val ZONE = TimeZone.of("Asia/Jakarta")
 
     private val CLOCK = Regex("^([01]\\d|2[0-3]):([0-5]\\d)(:[0-5]\\d)?$")
+    private val ZONED = Regex("T.*[+-]\\d{2}:\\d{2}$")
     private val HARI = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
     private val BULAN = listOf(
         "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -63,6 +64,31 @@ object Clock {
         LocalDate.parse("$month-01").let { "${BULAN[it.month.number - 1]} ${it.year}" }
 
     fun weekdayShort(day: String): String = HARI[isoWeekday(day) - 1].take(3)
+
+    /** Admin menyimpan waktu setempat; aplikasi menyimpan ISO dengan zona. Keduanya dibaca di sini. */
+    fun parse(value: String): LocalDateTime? {
+        val v = value.trim()
+        if (v.isEmpty()) return null
+        return runCatching {
+            when {
+                v.length == 10 -> LocalDateTime.parse("${v}T00:00")
+                v.endsWith("Z") || ZONED.containsMatchIn(v) -> Instant.parse(v).toLocalDateTime(ZONE)
+                else -> LocalDateTime.parse(v)
+            }
+        }.getOrNull()
+    }
+
+    fun greeting(hour: Int): String = when (hour) {
+        in 4..10 -> "Selamat pagi"
+        in 11..14 -> "Selamat siang"
+        in 15..17 -> "Selamat sore"
+        else -> "Selamat malam"
+    }
+
+    /** Hari sejak 1970, untuk selisih tanpa zona waktu. */
+    fun epochDay(day: String): Long = LocalDate.parse(day).toEpochDays()
+
+    fun year(month: String): Int = month.take(4).toInt()
 
     fun duration(minutes: Int): String = when {
         minutes < 60 -> "$minutes mnt"

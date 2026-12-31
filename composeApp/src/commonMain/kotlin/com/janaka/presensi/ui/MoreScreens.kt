@@ -361,6 +361,7 @@ private fun QueueItem(item: OutboxItem, busy: Boolean, onRetry: () -> Unit, onDi
     val (title, at) = when (val p = item.payload) {
         is Payload.Punch -> (if (p.mode == PunchMode.IN) "Presensi masuk" else "Presensi pulang") to "${Clock.shortDate(p.recordDate)}, ${Clock.hhmm(p.atMillis)}"
         is Payload.Report -> "Aktivitas" to "${Clock.shortDate(p.recordDate)}, ${Clock.hhmm(p.atMillis)}"
+        is Payload.Task -> p.title to Clock.shortDate(p.recordDate)
         is Payload.Leave -> p.typeName to Clock.shortDate(p.startDate)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

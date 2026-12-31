@@ -163,7 +163,7 @@ class AuthRepositoryImpl(
     }
 }
 
-private fun DocumentSnapshot.toProfile() = Profile(
+internal fun DocumentSnapshot.toProfile() = Profile(
     uid = id,
     displayName = str("displayName"),
     employeeNumber = str("employeeNumber"),
@@ -184,4 +184,12 @@ private fun DocumentSnapshot.toProfile() = Profile(
     isActive = notFalse("isActive"),
     boundDeviceId = str("boundDeviceId"),
     boundDeviceLabel = str("boundDeviceLabel"),
+    gelarDepan = str("gelarDepan"),
+    gelarBelakang = str("gelarBelakang"),
+    kodeUnor = str("kodeUnor"),
+    idJabatan = str("idJabatan"),
+    idKelasJabatan = str("idKelasJabatan"),
+    kodeGolongan = str("kodeGolonganAkhir"),
+    npwp = str("npwp"),
+    rekening = str("norekening"),
 )

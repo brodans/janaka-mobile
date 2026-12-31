@@ -22,7 +22,7 @@ Aplikasi presensi pegawai untuk Android, dibuat dengan Kotlin Multiplatform dan 
 
 ## Membangun
 
-Butuh JDK 21 dan Android SDK. Isi `secrets.properties` di folder utama:
+Butuh JDK 21 dan Android SDK. Isi `.env` di folder utama:
 
 ```properties
 FIREBASE_API_KEY=

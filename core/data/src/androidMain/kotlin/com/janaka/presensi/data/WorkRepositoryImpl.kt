@@ -16,6 +16,7 @@ import com.janaka.presensi.domain.Info
 import com.janaka.presensi.domain.OutboxItem
 import com.janaka.presensi.domain.OutboxRepository
 import com.janaka.presensi.domain.Payload
+import com.janaka.presensi.domain.Performance
 import com.janaka.presensi.domain.Permission
 import com.janaka.presensi.domain.PermissionType
 import com.janaka.presensi.domain.Profile
@@ -24,6 +25,7 @@ import com.janaka.presensi.domain.RosterType
 import com.janaka.presensi.domain.ScheduleData
 import com.janaka.presensi.domain.Session
 import com.janaka.presensi.domain.Shift
+import com.janaka.presensi.domain.TeamBoard
 import com.janaka.presensi.domain.TrustedClock
 import com.janaka.presensi.domain.UserError
 import com.janaka.presensi.domain.WorkRepository
@@ -114,6 +116,7 @@ class WorkRepositoryImpl(
                         it.id, it.str("recordDate"), it.str("activityAt"), it.str("activityTime", "time"),
                         it.str("note", "description"), it.str("photoUrl"), it.str("address"),
                         review[it.id]?.str("status")?.ifBlank { null } ?: "PENDING",
+                        it.dbl("latitude", "lat"), it.dbl("longitude", "lng"),
                     )
                 }
             val waiting = queue.mapNotNull { item ->
@@ -129,10 +132,7 @@ class WorkRepositoryImpl(
         val rows = mine("permissions", p).orderBy("createdAt", Query.Direction.DESCENDING).snapshots()
         combine(rows, pending(p)) { snap, queue ->
             val sent = snap.documents.map {
-                Permission(
-                    it.id, it.str("permissionTypeId"), it.str("permissionTypeName"), it.str("startDate"), it.str("endDate"),
-                    it.int("dayCount") ?: 0, it.str("reason"), it.str("attachmentUrl"), it.str("status"), it.str("reviewedBy"),
-                )
+                it.toPermission()
             }
             val waiting = queue.mapNotNull { item ->
                 (item.payload as? Payload.Leave)?.takeIf { sent.none { s -> s.id == item.id } }?.let {
@@ -146,7 +146,7 @@ class WorkRepositoryImpl(
     override fun permissionTypes() = forProfile {
         db.collection("permission_types").snapshots().map { snap ->
             snap.documents.filter { it.get("isActive") == true }.map {
-                PermissionType(it.id, it.str("name"), it.int("maxDays") ?: 1, it.get("requiresAttachment") == true)
+                PermissionType(it.id, it.str("name"), it.int("maxDays") ?: 1, it.get("requiresAttachment") == true, category = it.str("kategori"))
             }.sortedBy { it.name }
         }
     }
@@ -154,7 +154,7 @@ class WorkRepositoryImpl(
     override fun exemptions(): Flow<List<DayExemption>> = forProfile { p ->
         combine(mine("dispensasi_presensi", p).snapshots(), mine("kehadiran_kegiatan", p).snapshots()) { a, b ->
             a.documents.filter { it.str("status") in setOf("", "APPROVED", "DISETUJUI") }
-                .map { DayExemption(it.str("tanggal"), "KENDALA", it.str("keterangan")) } +
+                .map { DayExemption(it.str("tanggal"), "KENDALA", it.str("keterangan").ifBlank { TeamBoard.DISPENSATIONS[it.int("dispensasi")].orEmpty() }) } +
                 b.documents.filter { it.str("status") in setOf("APPROVED", "DISETUJUI") }
                     .map { DayExemption(it.str("tanggal"), "KEGIATAN", it.str("namaKegiatan")) }
         }
@@ -202,7 +202,13 @@ class WorkRepositoryImpl(
     }
 }
 
-private fun DocumentSnapshot.getTimestampOrNull(key: String) = get(key) as? com.google.firebase.Timestamp
+internal fun DocumentSnapshot.getTimestampOrNull(key: String) = get(key) as? com.google.firebase.Timestamp
+
+internal fun DocumentSnapshot.toPermission() = Permission(
+    id, str("permissionTypeId"), str("permissionTypeName"), str("startDate"), str("endDate"),
+    int("dayCount") ?: 0, str("reason"), str("attachmentUrl"), str("status"), str("reviewedBy"),
+    getTimestampOrNull("createdAt")?.toDate()?.time ?: 0, str("userId"), str("userName"), str("employeeNumber"),
+)
 
 private fun overlay(base: Attendance?, p: Payload.Punch, profile: Profile): Attendance {
     val a = base ?: Attendance("${profile.uid}_${p.recordDate}", p.recordDate)
@@ -218,10 +224,12 @@ private fun overlay(base: Attendance?, p: Payload.Punch, profile: Profile): Atte
     }
 }
 
-private fun DocumentSnapshot.toAttendance() = Attendance(
+internal fun DocumentSnapshot.toAttendance() = Attendance(
     id, str("recordDate"), str("checkInTime"), str("checkOutTime"), str("checkInPhotoUrl"), str("checkOutPhotoUrl"),
     str("checkInAddress"), str("checkOutAddress"), dbl("checkInDistanceMeters"), dbl("checkOutDistanceMeters"),
     int("checkInZoneRadiusMeters"), str("zoneName"), str("shiftName"), str("status"),
+    dbl("checkInLat"), dbl("checkInLng"), dbl("checkOutLat"), dbl("checkOutLng"), dbl("checkInAccuracyMeters"), dbl("checkOutAccuracyMeters"),
+    str("userId"), get("deviceIntegrityFlagged") == true, str("deviceIntegrityCodes"),
 )
 
 private fun DocumentSnapshot.toZone(): Zone? {
@@ -230,18 +238,18 @@ private fun DocumentSnapshot.toZone(): Zone? {
     return Zone(id, str("name"), str("address"), lat, lng, int("radiusMeters") ?: return null, get("isActive") == true)
 }
 
-private fun DocumentSnapshot.toShift(): Shift? {
+internal fun DocumentSnapshot.toShift(): Shift? {
     if (Clock.toMinutes(str("startTime")) == null || Clock.toMinutes(str("endTime")) == null) return null
     return Shift(
         id, str("name", "nama"), str("startTime"), str("endTime"),
         (get("daysOfWeek") as? List<*>)?.mapNotNull { it.asInt() } ?: listOf(1, 2, 3, 4, 5),
         int("lateThresholdMinutes") ?: 0, int("earlyLeaveThresholdMinutes") ?: 0, get("pulangHariBerikutnya") == true,
         int("checkInWindowStartMinutes"), int("checkInWindowEndMinutes"),
-        int("checkOutWindowStartMinutes"), int("checkOutWindowEndMinutes"),
+        int("checkOutWindowStartMinutes"), int("checkOutWindowEndMinutes"), Performance.parseEffective(str("weh")),
     )
 }
 
-private fun DocumentSnapshot.roleDays(): Map<Int, String>? =
+internal fun DocumentSnapshot.roleDays(): Map<Int, String>? =
     (get("hari") as? Map<*, *>)?.mapNotNull { (k, v) -> k.asInt()?.let { it to v?.toString().orEmpty() } }?.toMap()
 
 private fun DocumentSnapshot.toSettings(): AppSettings {

@@ -6,7 +6,7 @@ plugins {
 }
 
 val secrets = Properties().apply {
-    rootProject.file("secrets.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+    rootProject.file(".env").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 fun secret(name: String): String = (System.getenv(name) ?: secrets.getProperty(name)).orEmpty()
 

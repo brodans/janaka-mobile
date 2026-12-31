@@ -5,6 +5,8 @@ import com.janaka.presensi.domain.DeviceGuard
 import com.janaka.presensi.domain.LocalStore
 import com.janaka.presensi.domain.LocationSource
 import com.janaka.presensi.domain.OutboxRepository
+import com.janaka.presensi.domain.PerformanceRepository
+import com.janaka.presensi.domain.TeamRepository
 import com.janaka.presensi.domain.TrustedClock
 import com.janaka.presensi.domain.UpdateRepository
 import com.janaka.presensi.domain.WorkRepository
@@ -30,5 +32,7 @@ fun dataModule(onQueued: () -> Unit): Module = module {
     single<OutboxRepository> { OutboxRepositoryImpl(androidContext(), get(), get(), onQueued) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get(), get(), get(), get()) }
     single<WorkRepository> { WorkRepositoryImpl(get(), get(), get(), get()) }
+    single<PerformanceRepository> { PerformanceRepositoryImpl(get(), get(), get()) }
+    single<TeamRepository> { TeamRepositoryImpl(get(), get()) }
     single<UpdateRepository> { UpdateRepositoryImpl(androidContext(), get(), get()) }
 }

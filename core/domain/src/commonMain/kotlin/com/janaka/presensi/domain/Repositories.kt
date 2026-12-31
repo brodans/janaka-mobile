@@ -80,6 +80,18 @@ sealed interface Payload {
     ) : Payload
 
     @Serializable
+    data class Task(
+        val recordDate: String,
+        val kind: String,
+        val title: String,
+        val note: String,
+        val letterNumber: String,
+        /** Waktu setempat `yyyy-MM-ddTHH:mm`, sama dengan isian Admin. */
+        val start: String,
+        val end: String,
+    ) : Payload
+
+    @Serializable
     data class Leave(
         val typeId: String,
         val typeName: String,
@@ -169,6 +181,10 @@ data class Preferences(
     val reminders: Boolean = true,
     val reminderMinutes: Int = 15,
     val autoCheckUpdate: Boolean = true,
+    val onboarded: Boolean = false,
+    val appLock: Boolean = false,
+    val biometric: Boolean = false,
+    val haptics: Boolean = true,
 )
 
 @Serializable
@@ -180,4 +196,42 @@ interface LocalStore {
     val notices: StateFlow<List<Notice>>
     fun addNotice(notice: Notice)
     fun markNoticesRead()
+    fun removeNotice(id: String)
+    fun clearNotices()
+
+    /** PIN disimpan sebagai turunan PBKDF2, bukan angka aslinya. */
+    fun setPin(pin: String?)
+    fun checkPin(pin: String): PinResult
+}
+
+sealed interface PinResult {
+    data object Correct : PinResult
+    data class Wrong(val left: Int) : PinResult
+    data class Locked(val seconds: Int) : PinResult
+}
+
+/** Data kinerja, disiplin, dan kepegawaian milik pegawai yang sedang masuk. */
+interface PerformanceRepository {
+    fun tasks(from: String, to: String): Flow<List<WorkTask>>
+    fun rules(year: Int): Flow<PerformanceRules>
+    fun duties(): Flow<List<Duty>>
+    fun careers(): Flow<List<CareerEntry>>
+    fun lockedMonths(): Flow<Set<String>>
+}
+
+/** Pekerjaan Admin di HP. Semua tulisan tetap diperiksa firestore.rules. */
+interface TeamRepository {
+    fun members(): Flow<List<Member>>
+    fun day(day: String): Flow<TeamDay>
+    fun leaveRequests(): Flow<List<Permission>>
+    fun activityReviews(from: String, to: String): Flow<List<Activity>>
+    fun taskReviews(from: String, to: String): Flow<List<WorkTask>>
+    fun photoRequests(): Flow<List<PhotoRequest>>
+    suspend fun reviewLeave(item: Permission, status: ReviewStatus)
+    suspend fun reviewActivity(item: Activity, status: ReviewStatus)
+    suspend fun reviewTask(item: WorkTask, status: ReviewStatus)
+    suspend fun reviewPhoto(item: PhotoRequest, approve: Boolean)
+    suspend fun resetDevice(member: Member)
+    suspend fun setActive(member: Member, active: Boolean)
+    suspend fun addDispensation(member: Member, day: String, kind: Int, note: String)
 }
