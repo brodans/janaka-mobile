@@ -202,7 +202,8 @@ class WalkTest {
         listOf("Kartu pegawai", "Riwayat kepegawaian").forEach { open(it) }
         open("Kehadiran pegawai") { down("kehadiran") }
         open("Persetujuan") {
-            listOf("Aktivitas", "Kegiatan", "Foto profil").forEach { tap(it, "setuju-$it") }
+            // Setiap tab memuat jumlah yang menunggu.
+            listOf("Aktivitas 1", "Kegiatan 1", "Foto profil 1").forEach { tap(it, "setuju-$it") }
         }
         open("Daftar pegawai") {
             tap("Pegawai Contoh Dua", "pegawai")
