@@ -265,12 +265,15 @@ fun YearScreen(onBack: () -> Unit, go: (String) -> Unit) {
                 Text("Kalender kehadiran", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
                 val scroll = rememberScrollState()
-                // Tahun berjalan dibuka pada bulan ini, bukan Januari.
+                // Tahun berjalan dibuka dengan pekan ini utuh di tepi kanan, bukan dari Januari.
                 LaunchedEffect(s.year, scroll.maxValue) {
-                    if (s.today.startsWith("${s.year}"))
-                        scroll.scrollTo(
-                            (scroll.maxValue * (s.today.substring(5, 7).toInt() - 1) / 12f).toInt()
-                        )
+                    val at = s.days.indexOfFirst { it.day == s.today }
+                    if (at >= 0 && scroll.maxValue in 1 until Int.MAX_VALUE) {
+                        val lead = Clock.isoWeekday(s.days.first().day) - 1
+                        val weeks = (lead + s.days.size + 6) / 7
+                        val width = scroll.maxValue + scroll.viewportSize
+                        scroll.scrollTo(width * ((lead + at) / 7 + 1) / weeks - scroll.viewportSize)
+                    }
                 }
                 Box(Modifier.horizontalScroll(scroll)) {
                     YearHeatMap(s.days, picked?.day, { picked = it })

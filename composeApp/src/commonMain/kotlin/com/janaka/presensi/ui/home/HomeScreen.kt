@@ -404,7 +404,12 @@ private fun WorkProgress(s: HomeState, now: StateFlow<Long>) {
     val w = Schedule.window(shift)
     val left = w.end - minute
     Column(Modifier.padding(top = 14.dp, end = 8.dp)) {
-        Meter(((minute - w.start).toFloat() / (w.end - w.start)), color = Brand.Gold, height = 6.dp)
+        Meter(
+            ((minute - w.start).toFloat() / (w.end - w.start)),
+            color = Brand.Gold,
+            height = 6.dp,
+            track = Brand.Track,
+        )
         Text(
             if (left > 0) "${Clock.duration(left)} lagi sampai jam pulang"
             else "Jam kerja selesai. Jangan lupa presensi pulang.",

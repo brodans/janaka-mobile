@@ -36,7 +36,11 @@ jobs:
       - run: ./gradlew :androidApp:assembleGithubDebug --continue --console=plain
 
   layar:
-    name: Jalankan semua layar di emulator
+    name: Jalankan semua layar di emulator (${{ matrix.tema }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tema: [LIGHT, DARK]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -56,11 +60,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash .github/uji-layar.sh
+          script: bash .github/uji-layar.sh ${{ matrix.tema }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: layar
+          name: layar-${{ matrix.tema }}
           path: layar
 
   rilis:

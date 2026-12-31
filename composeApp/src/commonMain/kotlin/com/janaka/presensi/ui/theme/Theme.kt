@@ -27,6 +27,8 @@ import org.jetbrains.compose.resources.Font
 
 /** Warna dari logo JANAKA. */
 object Brand {
+    /** Jalur meter di atas panel biru tua. */
+    val Track = Color(0x33FFFFFF)
     val Navy = Color(0xFF0B1A39)
     val NavyDeep = Color(0xFF071126)
     val NavySoft = Color(0xFF1B3566)

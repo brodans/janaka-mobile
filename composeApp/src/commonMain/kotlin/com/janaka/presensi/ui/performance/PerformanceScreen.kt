@@ -143,7 +143,12 @@ private fun Part(title: String, weight: String, value: Double, modifier: Modifie
             color = Color.White,
             style = MaterialTheme.typography.titleMedium,
         )
-        Meter((value / 100).toFloat(), Modifier.padding(vertical = 6.dp), Brand.Gold)
+        Meter(
+            (value / 100).toFloat(),
+            Modifier.padding(vertical = 6.dp),
+            Brand.Gold,
+            track = Brand.Track,
+        )
         Text(title, color = Color.White, style = MaterialTheme.typography.labelMedium)
         Text(weight, color = Brand.Cream, style = MaterialTheme.typography.labelSmall)
     }

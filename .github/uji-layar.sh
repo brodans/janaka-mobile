@@ -10,7 +10,7 @@ adb install -g "$(ls $out/github/debug/*.apk)"
 adb install "$(ls $out/androidTest/github/debug/*.apk)"
 adb logcat -c
 # Animasi sistem tetap menyala, sama seperti HP pengguna.
-adb shell am instrument -w "$app.test/$app.WalkRunner" | tee layar/hasil.txt
+adb shell am instrument -w -e tema "${1:-LIGHT}" "$app.test/$app.WalkRunner" | tee layar/hasil.txt
 adb pull "/sdcard/Android/data/$app/files/layar" layar/gambar || true
 adb logcat -d -b crash > layar/crash.txt
 adb logcat -d -t 3000 > layar/logcat.txt

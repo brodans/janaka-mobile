@@ -201,12 +201,12 @@ fun Meter(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     height: Dp = 8.dp,
+    track: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     val grown = remember { Animatable(0f) }
     LaunchedEffect(fraction) {
         grown.animateTo(fraction.coerceIn(0f, 1f), tween(Motion.SLOW, easing = FastOutSlowInEasing))
     }
-    val track = MaterialTheme.colorScheme.surfaceVariant
     Canvas(modifier.fillMaxWidth().height(height)) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = r)

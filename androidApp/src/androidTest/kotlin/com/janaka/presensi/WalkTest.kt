@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -15,7 +16,6 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.janaka.presensi.domain.LocalStore
 import com.janaka.presensi.ui.Platform
 import com.janaka.presensi.ui.Stamp
@@ -39,8 +39,18 @@ class WalkTest {
     private val missing = mutableListOf<String>()
     private var n = 0
 
-    private fun find(by: BySelector, wait: Long = 8_000): UiObject2? =
-        device.wait(Until.findObject(by), wait)
+    /** Cache aksesibilitas bisa basi setelah layar digulir, jadi dikosongkan setiap mencari. */
+    private fun find(by: BySelector, wait: Long = 8_000): UiObject2? {
+        val until = SystemClock.uptimeMillis() + wait
+        while (true) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            device.findObject(by)?.let {
+                return it
+            }
+            if (SystemClock.uptimeMillis() >= until) return null
+            Thread.sleep(150)
+        }
+    }
 
     private fun scrollTo(by: BySelector): UiObject2? {
         find(by, 1_500)?.let {
@@ -229,12 +239,8 @@ class WalkTest {
         shot("masuk-terisi")
         click { find(By.text("Masuk")) }
         assertTrue("Beranda tidak terbuka", find(By.text("Beranda"), 20_000) != null)
-        store.update { it.copy(theme = "LIGHT") }
-        walk()
-        store.update { it.copy(theme = "DARK") }
-        launch("home")
-        find(By.text("Beranda"), 5_000)
-        toTop()
+        val theme = InstrumentationRegistry.getArguments().getString("tema", "LIGHT")
+        store.update { it.copy(theme = theme) }
         walk()
         assertTrue("Tidak ditemukan: $missing", missing.isEmpty())
     }
