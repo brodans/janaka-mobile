@@ -279,8 +279,11 @@ private fun Main(app: AppViewModel, dark: Boolean, target: String?, onTargetOpen
     val isStaff = me.value?.isStaff == true
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val immersive = route == Routes.PUNCH || route == Routes.PIN
+    // Kepala Beranda berwarna gelap; setelah digulir lewat, ikon status bar harus ikut berganti.
+    var heroVisible by remember { mutableStateOf(true) }
+    val overHero = route == Routes.HOME && heroVisible
     SystemBars(
-        darkIcons = !dark && route != null && route != Routes.HOME && !immersive,
+        darkIcons = !dark && route != null && !overHero && !immersive,
         darkNavigation = !dark && !immersive,
     )
     LaunchedEffect(Unit) {
@@ -330,7 +333,7 @@ private fun Main(app: AppViewModel, dark: Boolean, target: String?, onTargetOpen
                     } + fadeOut(tween(Motion.FAST))
             },
         ) {
-            composable(Routes.HOME) { HomeScreen(app, room, go) }
+            composable(Routes.HOME) { HomeScreen(app, { heroVisible = it }, room, go) }
             composable(Routes.HISTORY) { HistoryScreen(app, room, go) }
             composable(Routes.LEAVE) { LeaveScreen(app, room, go) }
             composable(Routes.PROFILE) { ProfileScreen(app, room, go) }

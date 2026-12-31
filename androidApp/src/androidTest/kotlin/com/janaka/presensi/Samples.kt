@@ -178,7 +178,7 @@ private object SampleWork : WorkRepository {
                     "i2",
                     "Cara mengajukan cuti",
                     "PANDUAN",
-                    "Buka menu **Izin**, lalu ketuk ajukan.",
+                    "<p>Buka menu <b>Izin</b>, lalu ketuk ajukan.</p>",
                 ),
             )
         )

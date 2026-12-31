@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -65,21 +66,35 @@ class WalkTest {
         device.takeScreenshot(File(dir, "%02d-%s.png".format(++n, name)))
     }
 
+    /** Selama animasi, objek bisa berganti di antara pencarian dan klik, jadi dicari ulang. */
+    private fun click(search: () -> UiObject2?): Boolean {
+        repeat(4) {
+            try {
+                val target = search() ?: return false
+                target.click()
+                return true
+            } catch (_: StaleObjectException) {
+                Thread.sleep(400)
+            }
+        }
+        return false
+    }
+
     private fun tap(text: String, name: String? = null): Boolean {
-        val target =
+        val done = click {
             find(By.text(text), 2_000) ?: find(By.desc(text), 700) ?: scrollTo(By.text(text))
-        if (target == null) {
+        }
+        if (!done) {
             missing += text
             shot("HILANG-$text")
             return false
         }
-        target.click()
         name?.let(::shot)
         return true
     }
 
     private fun back() {
-        find(By.desc("Kembali"), 1_500)?.click() ?: device.pressBack()
+        if (!click { find(By.desc("Kembali"), 1_500) }) device.pressBack()
         Thread.sleep(500)
     }
 
@@ -153,7 +168,7 @@ class WalkTest {
         )
         find(By.text("Lanjut"))
         shot("pengenalan")
-        while (find(By.text("Lanjut"), 1_500)?.click() != null) Thread.sleep(700)
+        while (click { find(By.text("Lanjut"), 1_500) }) Thread.sleep(700)
         tap("Mulai")
         assertTrue("Layar masuk tidak terbuka", find(By.text("Masuk ke akun Anda"), 15_000) != null)
         shot("masuk")
@@ -161,7 +176,7 @@ class WalkTest {
         fields[0].text = "contoh"
         fields[1].text = "contoh"
         shot("masuk-terisi")
-        find(By.text("Masuk"))?.click()
+        click { find(By.text("Masuk")) }
         assertTrue("Beranda tidak terbuka", find(By.text("Beranda"), 20_000) != null)
         store.update { it.copy(theme = "LIGHT") }
         walk()

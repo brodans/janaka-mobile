@@ -1,6 +1,7 @@
 package com.janaka.presensi.ui.home
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,17 +12,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +56,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -61,7 +68,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,12 +120,28 @@ import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun HomeScreen(app: AppViewModel, bottom: @Composable () -> Unit, go: (String) -> Unit) {
+fun HomeScreen(
+    app: AppViewModel,
+    onHeroVisible: (Boolean) -> Unit,
+    bottom: @Composable () -> Unit,
+    go: (String) -> Unit,
+) {
     val vm: HomeViewModel = koinViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val infos by vm.infos.collectAsStateWithLifecycle()
     val unread by vm.unread.collectAsStateWithLifecycle()
     val network by app.network.collectAsStateWithLifecycle()
+    val list = rememberLazyListState()
+    val barHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val heroVisible by
+        remember(list, barHeight) {
+            derivedStateOf {
+                val hero = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "kepala" }
+                if (hero == null) list.firstVisibleItemIndex == 0
+                else hero.offset + hero.size > barHeight
+            }
+        }
+    LaunchedEffect(heroVisible) { onHeroVisible(heroVisible) }
 
     Scaffold(
         bottomBar = bottom,
@@ -133,6 +158,7 @@ fun HomeScreen(app: AppViewModel, bottom: @Composable () -> Unit, go: (String) -
         Refreshable(app::refresh, Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
+                list,
                 contentPadding = PaddingValues(bottom = pad.calculateBottomPadding() + 12.dp),
             ) {
                 item(key = "kepala") { Hero(s, vm.now, unread, network, go) }
@@ -155,6 +181,14 @@ fun HomeScreen(app: AppViewModel, bottom: @Composable () -> Unit, go: (String) -
                 }
             }
         }
+        // Isi yang digulir tidak boleh bercampur dengan jam dan ikon sistem.
+        val cover by animateFloatAsState(if (heroVisible) 0f else 1f)
+        Box(
+            Modifier.fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .graphicsLayer { alpha = cover }
+                .background(MaterialTheme.colorScheme.background)
+        )
     }
 }
 
@@ -544,7 +578,7 @@ private fun MonthCard(s: HomeState, modifier: Modifier, go: (String) -> Unit) =
                 ) {
                     Row {
                         Metric("${s.recap.present}", "Hadir", Modifier.weight(1f))
-                        Metric("${s.recap.leave}", "Izin", Modifier.weight(1f))
+                        Metric("${s.recap.leave + s.recap.exempt}", "Izin", Modifier.weight(1f))
                     }
                     Row {
                         Metric(
