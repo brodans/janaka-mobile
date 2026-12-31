@@ -19,8 +19,9 @@ object Geo {
 
     /** Rumus dan jari-jari bumi sama dengan Admin dan Cloud Functions. */
     fun distanceMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-        val a = sin(rad(lat2 - lat1) / 2).pow(2) +
-            cos(rad(lat1)) * cos(rad(lat2)) * sin(rad(lng2 - lng1) / 2).pow(2)
+        val a =
+            sin(rad(lat2 - lat1) / 2).pow(2) +
+                cos(rad(lat1)) * cos(rad(lat2)) * sin(rad(lng2 - lng1) / 2).pow(2)
         return 2 * EARTH_RADIUS * asin(sqrt(a.coerceIn(0.0, 1.0)))
     }
 
@@ -28,7 +29,8 @@ object Geo {
         distanceMeters(fix.latitude, fix.longitude, zone.latitude, zone.longitude)
 
     fun formatDistance(m: Double): String =
-        if (m >= 1000) "${(m / 100).roundToInt() / 10.0} km".replace('.', ',') else "${m.roundToInt()} m"
+        if (m >= 1000) "${(m / 100).roundToInt() / 10.0} km".replace('.', ',')
+        else "${m.roundToInt()} m"
 
     /** Enam desimal tanpa bergantung pada locale perangkat. */
     fun formatCoord(v: Double): String {
@@ -49,5 +51,6 @@ object Geo {
 
     fun latOf(y: Double, zoom: Int): Double = atan(sinh(PI * (1 - 2 * y / (1 shl zoom)))) * 180 / PI
 
-    fun metersPerTile(lat: Double, zoom: Int): Double = 40_075_016.686 * cos(rad(lat)) / (1 shl zoom)
+    fun metersPerTile(lat: Double, zoom: Int): Double =
+        40_075_016.686 * cos(rad(lat)) / (1 shl zoom)
 }

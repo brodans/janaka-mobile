@@ -18,29 +18,68 @@ object Notifications {
     const val REMINDER = "reminder"
     const val INFO = "info"
 
-    fun createChannels(context: Context) = context.getSystemService(NotificationManager::class.java).createNotificationChannels(
-        listOf(
-            NotificationChannel(REMINDER, "Pengingat presensi", NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel(INFO, "Izin dan informasi", NotificationManager.IMPORTANCE_DEFAULT),
-        ),
-    )
+    fun createChannels(context: Context) =
+        context
+            .getSystemService(NotificationManager::class.java)
+            .createNotificationChannels(
+                listOf(
+                    NotificationChannel(
+                        REMINDER,
+                        "Pengingat presensi",
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ),
+                    NotificationChannel(
+                        INFO,
+                        "Izin dan informasi",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ),
+                )
+            )
 
     /** Tercatat di layar Notifikasi walau izin notifikasi sistem ditolak. */
-    fun post(context: Context, store: LocalStore, channel: String, id: String, title: String, body: String) {
+    fun post(
+        context: Context,
+        store: LocalStore,
+        channel: String,
+        id: String,
+        title: String,
+        body: String,
+    ) {
         if (store.notices.value.any { it.id == id }) return
         store.addNotice(Notice(id, title, body, System.currentTimeMillis()))
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+        if (
+            Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
         )
-        NotificationManagerCompat.from(context).notify(
-            id.hashCode(),
-            NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notification).setColor(0xFFD9B23E.toInt())
-                .setContentTitle(title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setContentIntent(open).setAutoCancel(true)
-                .setPriority(if (channel == REMINDER) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT).build(),
-        )
+            return
+        val open =
+            PendingIntent.getActivity(
+                context,
+                channel.hashCode(),
+                Intent(context, MainActivity::class.java)
+                    .putExtra(MainActivity.TARGET, if (channel == REMINDER) "punch" else "notices")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        NotificationManagerCompat.from(context)
+            .notify(
+                id.hashCode(),
+                NotificationCompat.Builder(context, channel)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setColor(0xFFD9B23E.toInt())
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                    .setContentIntent(open)
+                    .setAutoCancel(true)
+                    .setPriority(
+                        if (channel == REMINDER) NotificationCompat.PRIORITY_HIGH
+                        else NotificationCompat.PRIORITY_DEFAULT
+                    )
+                    .build(),
+            )
     }
 }

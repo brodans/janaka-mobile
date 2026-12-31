@@ -11,9 +11,9 @@ import com.google.firebase.firestore.Source
 import com.janaka.presensi.domain.DeviceGuard
 import com.janaka.presensi.domain.DeviceReport
 import com.janaka.presensi.domain.TrustedClock
+import java.io.File
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 
 class DeviceGuardImpl(private val context: Context) : DeviceGuard {
     /** Tetap sama walau aplikasi dipasang ulang; berubah hanya bila HP direset pabrik. */
@@ -37,24 +37,36 @@ class DeviceGuardImpl(private val context: Context) : DeviceGuard {
     }
 
     private fun isEmulator(): Boolean =
-        Build.FINGERPRINT.startsWith("generic") || Build.FINGERPRINT.startsWith("unknown") ||
+        Build.FINGERPRINT.startsWith("generic") ||
+            Build.FINGERPRINT.startsWith("unknown") ||
             Build.HARDWARE in setOf("goldfish", "ranchu", "vbox86", "ttVM_x86") ||
-            Build.PRODUCT.startsWith("sdk_gphone") || Build.PRODUCT in setOf("google_sdk", "sdk", "sdk_x86", "vbox86p") ||
-            Build.MODEL.contains("Android SDK built for") || Build.MANUFACTURER.contains("Genymotion")
+            Build.PRODUCT.startsWith("sdk_gphone") ||
+            Build.PRODUCT in setOf("google_sdk", "sdk", "sdk_x86", "vbox86p") ||
+            Build.MODEL.contains("Android SDK built for") ||
+            Build.MANUFACTURER.contains("Genymotion")
 
     private fun isRooted(): Boolean =
         Build.TAGS?.contains("test-keys") == true ||
-            listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su", "/system/app/Superuser.apk", "/data/adb/magisk")
+            listOf(
+                    "/system/bin/su",
+                    "/system/xbin/su",
+                    "/sbin/su",
+                    "/su/bin/su",
+                    "/system/app/Superuser.apk",
+                    "/data/adb/magisk",
+                )
                 .any { runCatching { File(it).exists() }.getOrDefault(false) }
 }
 
 /**
- * Jam yang tidak terpengaruh setelan waktu HP: waktu server ditambah `elapsedRealtime`.
- * Selisihnya disimpan bersama nomor boot, sehingga tetap berlaku saat offline.
+ * Jam yang tidak terpengaruh setelan waktu HP: waktu server ditambah `elapsedRealtime`. Selisihnya
+ * disimpan bersama nomor boot, sehingga tetap berlaku saat offline.
  */
 class ServerClock(private val context: Context, private val firebase: Firebase) : TrustedClock {
     private val prefs = context.getSharedPreferences("janaka_clock", Context.MODE_PRIVATE)
-    private fun boot() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+
+    private fun boot() =
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
 
     override fun elapsedMillis() = SystemClock.elapsedRealtime()
 
@@ -69,11 +81,22 @@ class ServerClock(private val context: Context, private val firebase: Firebase) 
         withTimeoutOrNull(15_000) {
             val before = elapsedMillis()
             // Transaksi langsung ke server dan gagal saat offline, tidak ikut antrean lokal.
-            firebase.db.runTransaction { it.set(ref, mapOf("t" to FieldValue.serverTimestamp())); null }.await()
+            firebase.db
+                .runTransaction {
+                    it.set(ref, mapOf("t" to FieldValue.serverTimestamp()))
+                    null
+                }
+                .await()
             val after = elapsedMillis()
-            val server = ref.get(Source.SERVER).await().getTimestamp("t") ?: return@withTimeoutOrNull false
-            prefs.edit().putLong("offset", server.toDate().time - (before + after) / 2).putInt("boot", boot()).apply()
+            val server =
+                ref.get(Source.SERVER).await().getTimestamp("t") ?: return@withTimeoutOrNull false
+            prefs
+                .edit()
+                .putLong("offset", server.toDate().time - (before + after) / 2)
+                .putInt("boot", boot())
+                .apply()
             true
         } ?: false
-    }.getOrDefault(false)
+    }
+        .getOrDefault(false)
 }

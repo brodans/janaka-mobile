@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_punch"
+        android:shortcutId="punch"
+        android:shortcutLongLabel="@string/shortcut_punch_long"
+        android:shortcutShortLabel="@string/shortcut_punch">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.janaka.presensi.MainActivity"
+            android:targetPackage="com.janaka.presensi">
+            <extra android:name="target" android:value="punch" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_activity"
+        android:shortcutId="activity"
+        android:shortcutLongLabel="@string/shortcut_activity_long"
+        android:shortcutShortLabel="@string/shortcut_activity">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.janaka.presensi.MainActivity"
+            android:targetPackage="com.janaka.presensi">
+            <extra android:name="target" android:value="activity" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_leave"
+        android:shortcutId="leave"
+        android:shortcutLongLabel="@string/shortcut_leave_long"
+        android:shortcutShortLabel="@string/shortcut_leave">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.janaka.presensi.MainActivity"
+            android:targetPackage="com.janaka.presensi">
+            <extra android:name="target" android:value="leave-form" />
+        </intent>
+    </shortcut>
+</shortcuts>

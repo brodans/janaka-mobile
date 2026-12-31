@@ -34,13 +34,19 @@ data class Profile(
     val rekening: String = "",
 ) {
     val fullName: String
-        get() = listOf(gelarDepan, displayName).filter { it.isNotBlank() }.joinToString(" ") + if (gelarBelakang.isBlank()) "" else ", $gelarBelakang"
+        get() =
+            listOf(gelarDepan, displayName).filter { it.isNotBlank() }.joinToString(" ") +
+                if (gelarBelakang.isBlank()) "" else ", $gelarBelakang"
 
     /** Admin OPD hanya melihat instansinya sendiri. */
-    val seesAllAgencies: Boolean get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_KEUANGAN")
-    val canApprove: Boolean get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD")
+    val seesAllAgencies: Boolean
+        get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_KEUANGAN")
 
-    val isStaff: Boolean get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD", "ADMIN_KEUANGAN")
+    val canApprove: Boolean
+        get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD")
+
+    val isStaff: Boolean
+        get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD", "ADMIN_KEUANGAN")
 }
 
 @Serializable
@@ -75,7 +81,12 @@ data class Shift(
 )
 
 @Serializable
-data class RosterType(val id: String, val nama: String = "", val libur: Boolean = false, val idJamKerja: String = "")
+data class RosterType(
+    val id: String,
+    val nama: String = "",
+    val libur: Boolean = false,
+    val idJamKerja: String = "",
+)
 
 /** Semua yang dibutuhkan untuk menentukan jadwal pegawai pada suatu tanggal. */
 @Serializable
@@ -181,7 +192,10 @@ data class Info(
 data class DayExemption(val tanggal: String, val jenis: String, val keterangan: String = "")
 
 @Serializable
-enum class PunchMode { IN, OUT }
+enum class PunchMode {
+    IN,
+    OUT,
+}
 
 @Serializable
 data class Fix(

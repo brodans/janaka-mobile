@@ -5,16 +5,25 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-val secrets = Properties().apply {
-    rootProject.file(".env").takeIf { it.exists() }?.inputStream()?.use(::load)
-}
+val secrets =
+    Properties().apply {
+        rootProject.file(".env").takeIf { it.exists() }?.inputStream()?.use(::load)
+    }
+
 fun secret(name: String): String = (System.getenv(name) ?: secrets.getProperty(name)).orEmpty()
 
 val releasing = gradle.startParameter.taskNames.any { it.contains("Release") }
-val configKeys = listOf(
-    "FIREBASE_API_KEY", "FIREBASE_APP_ID", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID",
-    "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_UPLOAD_PRESET", "CLOUDINARY_LEAVE_PRESET",
-)
+val configKeys =
+    listOf(
+        "FIREBASE_API_KEY",
+        "FIREBASE_APP_ID",
+        "FIREBASE_PROJECT_ID",
+        "FIREBASE_SENDER_ID",
+        "CLOUDINARY_CLOUD_NAME",
+        "CLOUDINARY_UPLOAD_PRESET",
+        "CLOUDINARY_LEAVE_PRESET",
+    )
+
 if (releasing) {
     val missing = configKeys.filter { secret(it).isBlank() }
     require(missing.isEmpty()) { "Konfigurasi rilis belum diisi: ${missing.joinToString()}" }
@@ -31,19 +40,35 @@ android {
         versionName = libs.versions.version.name.get()
         versionCode = libs.versions.version.code.get().toInt()
         configKeys.forEach { buildConfigField("String", it, "\"${secret(it)}\"") }
-        buildConfigField("String", "UPDATE_REPO", "\"brodans/janaka-mobile\"")
         // Presensi menolak emulator, jadi hanya ABI ponsel yang dikemas.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
+    // Play Store melarang aplikasi memasang pembaruannya sendiri, jadi izinnya hanya ada pada
+    // varian github.
+    flavorDimensions += "saluran"
+    productFlavors {
+        create("github") {
+            dimension = "saluran"
+            isDefault = true
+            buildConfigField("String", "UPDATE_REPO", "\"brodans/janaka-mobile\"")
+        }
+        create("play") {
+            dimension = "saluran"
+            buildConfigField("String", "UPDATE_REPO", "\"\"")
+        }
+    }
+
     signingConfigs {
         create("release") {
-            secret("KEYSTORE_FILE").takeIf { it.isNotBlank() }?.let {
-                storeFile = rootProject.file(it)
-                storePassword = secret("KEYSTORE_PASSWORD")
-                keyAlias = secret("KEY_ALIAS")
-                keyPassword = secret("KEYSTORE_PASSWORD")
-            }
+            secret("KEYSTORE_FILE")
+                .takeIf { it.isNotBlank() }
+                ?.let {
+                    storeFile = rootProject.file(it)
+                    storePassword = secret("KEYSTORE_PASSWORD")
+                    keyAlias = secret("KEY_ALIAS")
+                    keyPassword = secret("KEYSTORE_PASSWORD")
+                }
         }
     }
 
@@ -51,17 +76,26 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
 
-    buildFeatures { buildConfig = true; compose = true }
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/*.version", "DebugProbesKt.bin") }
+    packaging {
+        resources.excludes +=
+            setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/*.version", "DebugProbesKt.bin")
+    }
     lint { checkReleaseBuilds = false }
 }
 

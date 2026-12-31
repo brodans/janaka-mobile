@@ -3,17 +3,23 @@ package com.janaka.presensi.domain
 import kotlin.math.abs
 
 /**
- * Pembuat QR mode byte, koreksi galat tingkat M, versi 1 sampai 6 (paling banyak 106 byte).
- * Cukup untuk identitas pegawai, sehingga tidak perlu pustaka tambahan.
+ * Pembuat QR mode byte, koreksi galat tingkat M, versi 1 sampai 6 (paling banyak 106 byte). Cukup
+ * untuk identitas pegawai, sehingga tidak perlu pustaka tambahan.
  */
 class QrCode private constructor(val size: Int, private val modules: Array<BooleanArray>) {
     operator fun get(x: Int, y: Int): Boolean = modules[y][x]
 
     companion object {
         /** Per versi: kode koreksi per blok, lalu jumlah kode data tiap blok. */
-        private val BLOCKS = listOf(
-            10 to listOf(16), 16 to listOf(28), 26 to listOf(44), 18 to listOf(32, 32), 24 to listOf(43, 43), 16 to listOf(27, 27, 27, 27),
-        )
+        private val BLOCKS =
+            listOf(
+                10 to listOf(16),
+                16 to listOf(28),
+                26 to listOf(44),
+                18 to listOf(32, 32),
+                24 to listOf(43, 43),
+                16 to listOf(27, 27, 27, 27),
+            )
 
         fun encode(text: String): QrCode? {
             val bytes = text.encodeToByteArray()
@@ -25,15 +31,24 @@ class QrCode private constructor(val size: Int, private val modules: Array<Boole
 
         private fun dataWords(bytes: ByteArray, capacity: Int): IntArray {
             val bits = ArrayList<Boolean>(capacity * 8)
-            fun put(value: Int, count: Int) { for (i in count - 1 downTo 0) bits += (value shr i) and 1 == 1 }
+            fun put(value: Int, count: Int) {
+                for (i in count - 1 downTo 0) bits += (value shr i) and 1 == 1
+            }
             put(4, 4)
             put(bytes.size, 8)
             bytes.forEach { put(it.toInt() and 0xFF, 8) }
             repeat(minOf(4, capacity * 8 - bits.size)) { bits += false }
             while (bits.size % 8 != 0) bits += false
-            val words = bits.chunked(8).map { b -> b.fold(0) { a, bit -> (a shl 1) or (if (bit) 1 else 0) } }.toMutableList()
+            val words =
+                bits
+                    .chunked(8)
+                    .map { b -> b.fold(0) { a, bit -> (a shl 1) or (if (bit) 1 else 0) } }
+                    .toMutableList()
             var pad = 0xEC
-            while (words.size < capacity) { words += pad; pad = pad xor (0xEC xor 0x11) }
+            while (words.size < capacity) {
+                words += pad
+                pad = pad xor (0xEC xor 0x11)
+            }
             return words.toIntArray()
         }
 
@@ -89,23 +104,36 @@ class QrCode private constructor(val size: Int, private val modules: Array<Boole
         val dark = Array(size) { BooleanArray(size) }
         val fixed = Array(size) { BooleanArray(size) }
 
-        private fun set(x: Int, y: Int, value: Boolean) { dark[y][x] = value; fixed[y][x] = true }
+        private fun set(x: Int, y: Int, value: Boolean) {
+            dark[y][x] = value
+            fixed[y][x] = true
+        }
 
         fun build(words: IntArray): QrCode {
-            for (i in 0 until size) { set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0) }
-            finder(3, 3); finder(size - 4, 3); finder(3, size - 4)
+            for (i in 0 until size) {
+                set(6, i, i % 2 == 0)
+                set(i, 6, i % 2 == 0)
+            }
+            finder(3, 3)
+            finder(size - 4, 3)
+            finder(3, size - 4)
             if (version > 1) alignment(size - 7, size - 7)
             format(0)
             place(words)
             var best = 0
             var bestScore = Int.MAX_VALUE
             for (mask in 0..7) {
-                applyMask(mask); format(mask)
+                applyMask(mask)
+                format(mask)
                 val score = penalty()
-                if (score < bestScore) { best = mask; bestScore = score }
+                if (score < bestScore) {
+                    best = mask
+                    bestScore = score
+                }
                 applyMask(mask)
             }
-            applyMask(best); format(best)
+            applyMask(best)
+            format(best)
             return QrCode(size, dark)
         }
 
@@ -129,7 +157,9 @@ class QrCode private constructor(val size: Int, private val modules: Array<Boole
             val bits = ((mask shl 10) or rem) xor 0x5412
             fun bit(i: Int) = (bits ushr i) and 1 == 1
             for (i in 0..5) set(8, i, bit(i))
-            set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8))
+            set(8, 7, bit(6))
+            set(8, 8, bit(7))
+            set(7, 8, bit(8))
             for (i in 9..14) set(14 - i, 8, bit(i))
             for (i in 0..7) set(size - 1 - i, 8, bit(i))
             for (i in 8..14) set(8, size - 15 + i, bit(i))
@@ -156,16 +186,17 @@ class QrCode private constructor(val size: Int, private val modules: Array<Boole
         private fun applyMask(mask: Int) {
             for (y in 0 until size) for (x in 0 until size) {
                 if (fixed[y][x]) continue
-                val flip = when (mask) {
-                    0 -> (x + y) % 2 == 0
-                    1 -> y % 2 == 0
-                    2 -> x % 3 == 0
-                    3 -> (x + y) % 3 == 0
-                    4 -> (x / 3 + y / 2) % 2 == 0
-                    5 -> x * y % 2 + x * y % 3 == 0
-                    6 -> (x * y % 2 + x * y % 3) % 2 == 0
-                    else -> ((x + y) % 2 + x * y % 3) % 2 == 0
-                }
+                val flip =
+                    when (mask) {
+                        0 -> (x + y) % 2 == 0
+                        1 -> y % 2 == 0
+                        2 -> x % 3 == 0
+                        3 -> (x + y) % 3 == 0
+                        4 -> (x / 3 + y / 2) % 2 == 0
+                        5 -> x * y % 2 + x * y % 3 == 0
+                        6 -> (x * y % 2 + x * y % 3) % 2 == 0
+                        else -> ((x + y) % 2 + x * y % 3) % 2 == 0
+                    }
                 if (flip) dark[y][x] = !dark[y][x]
             }
         }
@@ -176,13 +207,20 @@ class QrCode private constructor(val size: Int, private val modules: Array<Boole
                 var run = 1
                 for (i in 1..size) {
                     if (i < size && get(i) == get(i - 1)) run++
-                    else { if (run >= 5) score += run - 2; run = 1 }
+                    else {
+                        if (run >= 5) score += run - 2
+                        run = 1
+                    }
                 }
             }
-            for (i in 0 until size) { line { dark[i][it] }; line { dark[it][i] } }
+            for (i in 0 until size) {
+                line { dark[i][it] }
+                line { dark[it][i] }
+            }
             for (y in 0 until size - 1) for (x in 0 until size - 1) {
                 val c = dark[y][x]
-                if (c == dark[y][x + 1] && c == dark[y + 1][x] && c == dark[y + 1][x + 1]) score += 3
+                if (c == dark[y][x + 1] && c == dark[y + 1][x] && c == dark[y + 1][x + 1])
+                    score += 3
             }
             val total = dark.sumOf { row -> row.count { it } }
             score += abs(total * 20 - size * size * 10) / (size * size) * 10

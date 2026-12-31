@@ -33,4 +33,4 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v6
       # --continue menampilkan kesalahan semua modul dalam sekali jalan.
-      - run: ./gradlew :androidApp:assembleDebug --continue --console=plain
+      - run: ./gradlew :androidApp:assembleGithubDebug --continue --console=plain
