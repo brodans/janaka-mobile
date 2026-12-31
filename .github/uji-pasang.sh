@@ -43,7 +43,7 @@ sleep 15
 adb uninstall "$app"
 
 # APK CI ditandatangani kunci sementara, jadi pembaruan hanya dapat diuji pada APK rilis.
-cert() { "$tools/apksigner" verify --print-certs "$1" 2>/dev/null | grep -m1 'certificate SHA-256'; }
+cert() { "$tools/apksigner" verify --print-certs "$1" 2>/dev/null | sed -n 's/.*certificate SHA-256 digest: //p' | head -1; }
 for lama in "$tmp"/rilis/*.apk; do
   [ "$(cert "$lama")" = "$(cert "$apk")" ] || { echo "Lewati pembaruan: kunci berbeda"; continue; }
   echo "== Pembaruan dari $(basename "$lama")"

@@ -62,8 +62,6 @@ android {
 
     signingConfigs {
         create("release") {
-            // Pemasang bawaan sebagian merek HP masih memeriksa skema lama.
-            enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
             secret("KEYSTORE_FILE")
