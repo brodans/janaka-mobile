@@ -52,7 +52,6 @@ import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.LeaveUsage
 import com.janaka.presensi.domain.Permission
 import com.janaka.presensi.ui.AppViewModel
-import com.janaka.presensi.ui.Attachment
 import com.janaka.presensi.ui.Messages
 import com.janaka.presensi.ui.Routes
 import com.janaka.presensi.ui.components.AttachmentField
@@ -330,7 +329,7 @@ fun LeaveFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
     var start by rememberSaveable { mutableStateOf(vm.today) }
     var end by rememberSaveable { mutableStateOf(vm.today) }
     var reason by rememberSaveable { mutableStateOf("") }
-    var attachment by remember { mutableStateOf<Attachment?>(null) }
+    val attachment by vm.attachment.collectAsStateWithLifecycle()
     val type = types.firstOrNull { it.id == typeId }
     val days = Clock.dayCount(start, end)
     // Dikumpulkan di sini supaya pemeriksaan tanggal bentrok memakai data terbaru.
@@ -393,10 +392,10 @@ fun LeaveFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
                 shape = MaterialTheme.shapes.medium,
                 supportingText = { Text("${reason.length}/1000") },
             )
-            AttachmentField(attachment, { attachment = it }) { attachment = null }
+            AttachmentField(attachment, vm::attach) { vm.attachment.value = null }
             PrimaryButton(
                 "Kirim pengajuan",
-                { vm.submit(type, start, end, reason, attachment?.bytes, onDone) },
+                { vm.submit(type, start, end, reason, onDone) },
                 busy = busy,
             )
         }

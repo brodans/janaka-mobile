@@ -10,19 +10,22 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.drawText
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.MonthRecap
 import com.janaka.presensi.domain.Profile
+import com.janaka.presensi.ui.components.label
 import java.io.File
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 
-class AndroidPlatform(private val context: Context, http: OkHttpClient) : Platform {
-    private val stamper = Stamper(context, http)
+class AndroidPlatform(private val context: Context) : Platform {
+    private val stamper = Stamper(context)
 
     override suspend fun stamp(jpeg: ByteArray, stamp: Stamp) = stamper.stamp(jpeg, stamp)
 

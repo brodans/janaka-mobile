@@ -19,6 +19,8 @@ import com.janaka.presensi.ui.ActionViewModel
 import com.janaka.presensi.ui.Platform
 import com.janaka.presensi.ui.Stamp
 import com.janaka.presensi.ui.share
+import com.janaka.presensi.ui.stampPlace
+import com.janaka.presensi.ui.stampTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -58,17 +60,7 @@ class ActivityViewModel(
         photo.value =
             platform.stamp(
                 jpeg,
-                Stamp(
-                    "AKTIVITAS",
-                    profile.displayName,
-                    profile.employeeNumber,
-                    Clock.hhmmss(now),
-                    Clock.longDate(Clock.dayKey(now)),
-                    address,
-                    here?.latitude,
-                    here?.longitude,
-                    profile.unitKerja.ifBlank { profile.instansiName },
-                ),
+                Stamp(profile.displayName, stampTime(now), stampPlace(address, here)),
             )
     }
 

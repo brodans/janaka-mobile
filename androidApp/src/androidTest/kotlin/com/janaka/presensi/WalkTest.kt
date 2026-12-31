@@ -1,6 +1,13 @@
 package com.janaka.presensi
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -9,7 +16,12 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.janaka.presensi.domain.LocalStore
+import com.janaka.presensi.ui.Platform
+import com.janaka.presensi.ui.Stamp
+import com.janaka.presensi.ui.stampTime
+import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +39,7 @@ class WalkTest {
     private var n = 0
 
     private fun find(by: BySelector, wait: Long = 8_000): UiObject2? =
-        device.wait(Until.findObject(by.pkg(context.packageName)), wait)
+        device.wait(Until.findObject(by), wait)
 
     private fun scrollTo(by: BySelector): UiObject2? {
         find(by, 1_500)?.let {
@@ -156,5 +168,45 @@ class WalkTest {
         store.update { it.copy(theme = "DARK") }
         walk()
         assertTrue("Tidak ditemukan: $missing", missing.isEmpty())
+    }
+
+    /** Hasilnya dilihat sebagai gambar: foto presensi dan lampiran surat. */
+    @Test
+    fun watermarkTercetak() {
+        val platform = GlobalContext.get().get<Platform>()
+        val photo =
+            Bitmap.createBitmap(1080, 1440, Bitmap.Config.ARGB_8888).apply {
+                Canvas(this)
+                    .drawPaint(
+                        Paint().apply {
+                            shader =
+                                LinearGradient(
+                                    0f,
+                                    0f,
+                                    1080f,
+                                    1440f,
+                                    Color.LTGRAY,
+                                    Color.WHITE,
+                                    Shader.TileMode.CLAMP,
+                                )
+                        }
+                    )
+            }
+        val jpeg =
+            ByteArrayOutputStream()
+                .also { photo.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+                .toByteArray()
+        val time = stampTime(1_797_390_312_000)
+        val place =
+            "Jalan Merdeka Barat Nomor 12, Purwokerto Lor, Kecamatan Purwokerto Timur, Kabupaten Banyumas, Jawa Tengah 53114"
+        listOf(false, true).forEach { below ->
+            val out = runBlocking {
+                platform.stamp(jpeg, Stamp("Pegawai Contoh Satu, S.Kom.", time, place, below))
+            }
+            assertTrue("Foto terlalu besar: ${out.size}", out.size < 700 * 1024)
+            assertTrue(BitmapFactory.decodeByteArray(out, 0, out.size) != null)
+            File(dir, if (below) "watermark-lampiran.jpg" else "watermark-presensi.jpg")
+                .writeBytes(out)
+        }
     }
 }

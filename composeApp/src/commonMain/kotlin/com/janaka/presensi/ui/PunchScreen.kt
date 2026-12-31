@@ -2,7 +2,6 @@ package com.janaka.presensi.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -63,8 +62,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -212,7 +209,7 @@ private fun CameraStage(ui: PunchUi, busy: Boolean, vm: PunchViewModel) {
         animateColorAsState(
             when {
                 !ui.ready -> Bad
-                hint.step != null -> Good
+                hint == FaceHint.BLINK || hint == FaceHint.CAPTURING -> Good
                 else -> Color.White
             }
         )
@@ -279,7 +276,6 @@ private fun CameraStage(ui: PunchUi, busy: Boolean, vm: PunchViewModel) {
                         busy -> "Menyiapkan foto"
                         else -> hint.text
                     }
-            if (ui.ready && !busy && cameraError == null) LivenessSteps(hint.step ?: 0)
             Text(
                 text,
                 Modifier.fillMaxWidth(),
@@ -349,19 +345,17 @@ private fun LiveStamp(ui: PunchUi) =
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
+                stampTime(ui.now),
+                color = Brand.Cream,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
                 ui.address.ifBlank { ui.zone?.name.orEmpty() },
                 color = Color(0xD9FFFFFF),
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            ui.fix?.let {
-                Text(
-                    "${Geo.formatCoord(it.latitude)}, ${Geo.formatCoord(it.longitude)}",
-                    color = Brand.GoldSoft,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
         }
     }
 
@@ -464,22 +458,3 @@ private fun Finished(mode: PunchMode, done: PunchPhase.Finished, onClose: () -> 
         PrimaryButton("Selesai", onClose, gold = true)
     }
 }
-
-/** Dua langkah bukti hidup: gerakan acak, lalu kedipan. */
-@Composable
-private fun LivenessSteps(step: Int) =
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = if (step == 0) "Atur posisi wajah" else "Langkah $step dari 2"
-        },
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-    ) {
-        repeat(2) { i ->
-            val width by animateDpAsState(if (step == i + 1) 36.dp else 18.dp)
-            Box(
-                Modifier.size(width, 5.dp)
-                    .clip(CircleShape)
-                    .background(if (i < step) Good else Color(0x55FFFFFF))
-            )
-        }
-    }

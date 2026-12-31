@@ -22,6 +22,8 @@ import com.janaka.presensi.domain.Validation
 import com.janaka.presensi.domain.WorkRepository
 import com.janaka.presensi.domain.WorkTask
 import com.janaka.presensi.ui.ActionViewModel
+import com.janaka.presensi.ui.Attachment
+import com.janaka.presensi.ui.PhotoMarker
 import com.janaka.presensi.ui.displayMillis
 import com.janaka.presensi.ui.recap
 import com.janaka.presensi.ui.share
@@ -126,7 +128,12 @@ class TasksViewModel(
     performance: PerformanceRepository,
     private val outbox: OutboxRepository,
     private val clock: TrustedClock,
+    private val marker: PhotoMarker,
 ) : ActionViewModel() {
+    val attachment = MutableStateFlow<Attachment?>(null)
+
+    fun attach(picked: Attachment) = act { attachment.value = marker.mark(picked) }
+
     val month = MutableStateFlow(Clock.dayKey(clock.displayMillis()).take(7))
     val today: String
         get() = Clock.dayKey(clock.displayMillis())
@@ -148,7 +155,7 @@ class TasksViewModel(
         month.value = Clock.shiftMonth(month.value, n)
     }
 
-    fun submit(form: TaskForm, attachment: ByteArray?, done: (String) -> Unit) = act {
+    fun submit(form: TaskForm, done: (String) -> Unit) = act {
         val profile = (auth.session.value as? Session.Active)?.profile ?: return@act
         Validation.task(form, today, locked.value)?.let { throw UserError(it) }
         val payload =
@@ -161,7 +168,7 @@ class TasksViewModel(
                 form.start,
                 form.end,
             )
-        val result = outbox.submit(profile, payload, attachment)
+        val result = outbox.submit(profile, payload, attachment.value?.bytes)
         done(
             if (result == SendResult.SENT) "Kegiatan terkirim dan menunggu verifikasi."
             else "Kegiatan masuk antrean dan terkirim saat online."

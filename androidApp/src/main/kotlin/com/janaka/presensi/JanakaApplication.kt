@@ -100,7 +100,7 @@ open class JanakaApplication : Application(), SingletonImageLoader.Factory {
                 updateRepo = BuildConfig.UPDATE_REPO,
             )
         }
-        single<Platform> { AndroidPlatform(androidContext(), get()) }
+        single<Platform> { AndroidPlatform(androidContext()) }
     }
 
     /** Server ubin OpenStreetMap mewajibkan User-Agent yang mengenali aplikasi. */

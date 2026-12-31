@@ -5,17 +5,12 @@ import androidx.compose.ui.Modifier
 import com.janaka.presensi.domain.MonthRecap
 import com.janaka.presensi.domain.Profile
 
-/** Teks yang dicetak permanen pada foto. */
+/** Teks yang dicetak permanen pada foto. [below] menaruhnya di bawah gambar, bukan di atasnya. */
 data class Stamp(
-    val title: String,
     val name: String,
-    val nip: String,
     val time: String,
-    val date: String,
-    val address: String,
-    val latitude: Double?,
-    val longitude: Double?,
-    val detail: String,
+    val place: String,
+    val below: Boolean = false,
 )
 
 /** Kemampuan sistem yang dibutuhkan layar bersama. */
@@ -60,21 +55,8 @@ enum class FaceHint(val text: String) {
     CLOSER("Dekatkan wajah ke kamera"),
     CENTER("Geser wajah ke tengah bingkai"),
     STRAIGHT("Hadapkan wajah lurus ke kamera"),
-    SMILE("Tersenyum ke kamera"),
-    TURN("Toleh pelan ke samping, lalu kembali"),
     BLINK("Kedipkan mata untuk mengambil foto"),
-    CAPTURING("Tahan sebentar");
-
-    /** Langkah bukti hidup, mulai dari 1; null bila posisi wajah belum pas. */
-    val step: Int?
-        get() =
-            when (this) {
-                SMILE,
-                TURN -> 1
-                BLINK,
-                CAPTURING -> 2
-                else -> null
-            }
+    CAPTURING("Tahan sebentar"),
 }
 
 enum class AppPermission {
@@ -90,8 +72,8 @@ class PermissionRequest(
 )
 
 /**
- * Pada mode selfie foto diambil otomatis setelah bukti hidup selesai, selama [enabled]. Pada mode
- * biasa foto diambil setiap [shutter] bertambah.
+ * Pada mode selfie foto diambil otomatis setelah kedipan, selama [enabled]. Pada mode biasa foto
+ * diambil setiap [shutter] bertambah.
  */
 @Composable
 expect fun CameraPane(
@@ -109,8 +91,17 @@ expect fun CameraPane(
 /** Mengembalikan peluncur galeri; hasilnya JPEG yang sudah diperkecil. */
 @Composable expect fun rememberImagePicker(onPicked: (ByteArray) -> Unit): () -> Unit
 
-/** Lampiran siap kirim. [cover] adalah gambarnya sendiri, atau halaman pertama PDF. */
-class Attachment(val name: String, val bytes: ByteArray, val cover: ByteArray, val pages: Int = 0) {
+/**
+ * Lampiran siap kirim. [cover] adalah gambarnya sendiri, atau halaman pertama PDF. [taken] berarti
+ * baru dipotret dari aplikasi, bukan dari galeri.
+ */
+class Attachment(
+    val name: String,
+    val bytes: ByteArray,
+    val cover: ByteArray,
+    val pages: Int = 0,
+    val taken: Boolean = false,
+) {
     val isPdf: Boolean
         get() = pages > 0
 }

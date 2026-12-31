@@ -17,9 +17,12 @@ import com.janaka.presensi.domain.UserError
 import com.janaka.presensi.domain.Validation
 import com.janaka.presensi.domain.WorkRepository
 import com.janaka.presensi.ui.ActionViewModel
+import com.janaka.presensi.ui.Attachment
+import com.janaka.presensi.ui.PhotoMarker
 import com.janaka.presensi.ui.displayMillis
 import com.janaka.presensi.ui.share
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class LeaveViewModel(
@@ -27,7 +30,12 @@ class LeaveViewModel(
     private val work: WorkRepository,
     private val outbox: OutboxRepository,
     private val clock: TrustedClock,
+    private val marker: PhotoMarker,
 ) : ActionViewModel() {
+    val attachment = MutableStateFlow<Attachment?>(null)
+
+    fun attach(picked: Attachment) = act { attachment.value = marker.mark(picked) }
+
     val items: StateFlow<List<Permission>?> = share(work.permissions(), null)
     val types = share(work.permissionTypes(), emptyList<PermissionType>())
     val today: String
@@ -38,11 +46,10 @@ class LeaveViewModel(
         start: String,
         end: String,
         reason: String,
-        attachment: ByteArray?,
         done: (String) -> Unit,
     ) = act {
         val profile = (auth.session.value as? Session.Active)?.profile ?: return@act
-        Validation.permission(type, start, end, reason, attachment != null)?.let {
+        Validation.permission(type, start, end, reason, attachment.value != null)?.let {
             throw UserError(it)
         }
         val clash =
@@ -61,7 +68,7 @@ class LeaveViewModel(
                 Clock.dayCount(start, end),
                 reason.trim(),
             )
-        val result = outbox.submit(profile, payload, attachment)
+        val result = outbox.submit(profile, payload, attachment.value?.bytes)
         done(
             if (result == SendResult.SENT) "Pengajuan terkirim ke admin."
             else "Pengajuan masuk antrean dan terkirim saat online."

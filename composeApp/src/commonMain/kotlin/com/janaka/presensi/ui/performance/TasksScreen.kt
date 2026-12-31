@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.TaskForm
 import com.janaka.presensi.domain.WorkTask
-import com.janaka.presensi.ui.Attachment
 import com.janaka.presensi.ui.Messages
 import com.janaka.presensi.ui.components.AttachmentField
 import com.janaka.presensi.ui.components.AttachmentView
@@ -259,7 +258,7 @@ fun TaskFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
     var endDay by rememberSaveable { mutableStateOf(vm.today) }
     var startTime by rememberSaveable { mutableStateOf("08:00") }
     var endTime by rememberSaveable { mutableStateOf("10:00") }
-    var attachment by remember { mutableStateOf<Attachment?>(null) }
+    val attachment by vm.attachment.collectAsStateWithLifecycle()
     var choosing by remember { mutableStateOf(false) }
     val form = TaskForm(kind, title, note, letter, startDay, startTime, endDay, endTime)
     Messages(vm.messages)
@@ -341,10 +340,10 @@ fun TaskFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
             )
-            AttachmentField(attachment, { attachment = it }) { attachment = null }
+            AttachmentField(attachment, vm::attach) { vm.attachment.value = null }
             PrimaryButton(
                 "Kirim kegiatan",
-                { vm.submit(form, attachment?.bytes, onDone) },
+                { vm.submit(form, onDone) },
                 busy = busy,
             )
         }

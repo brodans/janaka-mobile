@@ -4,7 +4,7 @@ Aplikasi presensi pegawai untuk Android, dibuat dengan Kotlin Multiplatform dan 
 
 ## Fitur
 
-- Presensi masuk dan pulang dengan bukti kedipan, lokasi presisi, dan watermark permanen (nama, NIP, waktu, alamat, koordinat, peta)
+- Presensi masuk dan pulang dengan bukti kedipan, lokasi presisi, dan watermark kecil permanen (logo, nama, waktu, alamat)
 - Penolakan lokasi palsu, emulator, akurasi di atas 100 m, dan posisi di luar radius
 - Satu akun terikat ke satu HP; hanya Admin yang dapat mereset
 - Antrean offline dengan waktu server
@@ -15,6 +15,7 @@ Aplikasi presensi pegawai untuk Android, dibuat dengan Kotlin Multiplatform dan 
 - Untuk admin instansi: kehadiran pegawai, persetujuan, reset perangkat, dan dispensasi
 - Kunci aplikasi dengan PIN atau biometrik (Android 11 ke atas)
 - Widget layar utama, pintasan ikon, pengingat, dan cek kesiapan HP
+- Lampiran foto atau PDF, foto terkompresi, dan pemantauan Wi-Fi atau data seluler
 - Pembaruan dari GitHub Releases yang diunduh, diperiksa, dan dipasang dari dalam aplikasi
 
 ## Susunan

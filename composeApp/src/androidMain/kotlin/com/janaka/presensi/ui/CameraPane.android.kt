@@ -31,9 +31,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.Face
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
-import com.janaka.presensi.domain.FaceSample
-import com.janaka.presensi.domain.LivenessGate
-import com.janaka.presensi.domain.LivenessPrompt
+import com.janaka.presensi.domain.BlinkGate
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -71,7 +69,7 @@ private class CameraSession(private val selfie: Boolean, private val main: Execu
                     .enableTracking()
                     .build()
             )
-    private val gate = LivenessGate()
+    private val blink = BlinkGate()
     @Volatile private var capturing = false
     @Volatile private var closed = false
     private var provider: ProcessCameraProvider? = null
@@ -145,30 +143,24 @@ private class CameraSession(private val selfie: Boolean, private val main: Execu
 
     private fun onFaces(faces: List<Face>, w: Int, h: Int) {
         if (capturing) return
-        val placed = placementOf(faces, w, h)
-        if (!enabled || placed == FaceHint.NONE || placed == FaceHint.MANY) gate.reset()
-        if (!enabled || placed != null) return onHint(placed ?: FaceHint.STRAIGHT)
+        val hint = hintFor(faces, w, h)
+        if (hint != FaceHint.BLINK || !enabled) blink.reset()
+        onHint(hint)
+        if (hint != FaceHint.BLINK || !enabled) return
         val face = faces.single()
-        val sample =
-            FaceSample(
+        if (
+            blink.step(
                 face.trackingId,
-                face.headEulerAngleY,
-                isStraight(face),
-                face.smilingProbability ?: return,
                 face.leftEyeOpenProbability ?: return,
                 face.rightEyeOpenProbability ?: return,
+                android.os.SystemClock.elapsedRealtime(),
             )
-        when (gate.step(sample, android.os.SystemClock.elapsedRealtime())) {
-            LivenessPrompt.SMILE -> onHint(FaceHint.SMILE)
-            LivenessPrompt.TURN -> onHint(FaceHint.TURN)
-            LivenessPrompt.STRAIGHT -> onHint(FaceHint.STRAIGHT)
-            LivenessPrompt.BLINK -> onHint(FaceHint.BLINK)
-            LivenessPrompt.DONE -> take()
+        ) {
+            take()
         }
     }
 
-    /** Null bila tepat satu wajah berada di tengah bingkai dengan ukuran cukup. */
-    private fun placementOf(faces: List<Face>, w: Int, h: Int): FaceHint? {
+    private fun hintFor(faces: List<Face>, w: Int, h: Int): FaceHint {
         if (faces.isEmpty()) return FaceHint.NONE
         if (faces.size > 1) return FaceHint.MANY
         val face = faces.single()
@@ -177,14 +169,12 @@ private class CameraSession(private val selfie: Boolean, private val main: Execu
             box.width() < w * 0.28f -> FaceHint.CLOSER
             abs(box.exactCenterX() / w - 0.5f) > 0.16f ||
                 abs(box.exactCenterY() / h - 0.42f) > 0.20f -> FaceHint.CENTER
-            else -> null
+            abs(face.headEulerAngleY) > 16 ||
+                abs(face.headEulerAngleZ) > 16 ||
+                abs(face.headEulerAngleX) > 20 -> FaceHint.STRAIGHT
+            else -> FaceHint.BLINK
         }
     }
-
-    private fun isStraight(face: Face) =
-        abs(face.headEulerAngleY) <= 16 &&
-            abs(face.headEulerAngleZ) <= 16 &&
-            abs(face.headEulerAngleX) <= 20
 
     fun take() {
         if (capturing || closed) return
@@ -196,10 +186,10 @@ private class CameraSession(private val selfie: Boolean, private val main: Execu
                 override fun onCaptureSuccess(image: ImageProxy) {
                     val bitmap =
                         runCatching {
-                            image.use {
-                                it.toBitmap().fitted(PHOTO_SIDE, it.imageInfo.rotationDegrees)
+                                image.use {
+                                    it.toBitmap().fitted(PHOTO_SIDE, it.imageInfo.rotationDegrees)
+                                }
                             }
-                        }
                             .getOrNull()
                             ?: return finish { onError("Foto gagal diproses. Coba lagi.") }
                     if (detector == null) return deliver(bitmap)
@@ -209,13 +199,9 @@ private class CameraSession(private val selfie: Boolean, private val main: Execu
                         worker
                     ) { task ->
                         val hint =
-                            if (!task.isSuccessful) FaceHint.NONE
-                            else
-                                placementOf(task.result, bitmap.width, bitmap.height)
-                                    ?: FaceHint.STRAIGHT.takeIf {
-                                        !isStraight(task.result.single())
-                                    }
-                        if (hint == null) deliver(bitmap) else finish { onHint(hint) }
+                            if (task.isSuccessful) hintFor(task.result, bitmap.width, bitmap.height)
+                            else FaceHint.NONE
+                        if (hint == FaceHint.BLINK) deliver(bitmap) else finish { onHint(hint) }
                     }
                 }
 
@@ -232,7 +218,7 @@ private class CameraSession(private val selfie: Boolean, private val main: Execu
     }
 
     private fun finish(then: () -> Unit) = main.execute {
-        gate.reset()
+        blink.reset()
         capturing = false
         if (!closed) then()
     }

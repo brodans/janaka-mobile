@@ -28,6 +28,7 @@ import com.janaka.presensi.domain.TrustedClock
 import com.janaka.presensi.domain.UserError
 import com.janaka.presensi.domain.WorkRepository
 import com.janaka.presensi.domain.Zone
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -250,17 +251,7 @@ class PunchViewModel(
         val stamped =
             platform.stamp(
                 jpeg,
-                Stamp(
-                    if (s.mode == PunchMode.IN) "PRESENSI MASUK" else "PRESENSI PULANG",
-                    profile.displayName,
-                    profile.employeeNumber,
-                    Clock.hhmmss(now),
-                    Clock.longDate(Clock.dayKey(now)),
-                    address,
-                    fix.latitude,
-                    fix.longitude,
-                    "${zone.name} · ${Geo.formatDistance(distance)} · akurasi ${fix.accuracyMeters.toInt()} m",
-                ),
+                Stamp(profile.displayName, stampTime(now), address),
             )
         ui.update { it.copy(phase = PunchPhase.Review(stamped, payload)) }
     }

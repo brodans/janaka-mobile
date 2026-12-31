@@ -207,12 +207,12 @@ actual fun rememberAttachmentPicker(onPicked: (Attachment) -> Unit): AttachmentP
     val target = remember {
         FileProvider.getUriForFile(context, "${context.packageName}.files", shot)
     }
-    fun take(uri: Uri, name: String, pdf: Boolean) = scope.launch {
+    fun take(uri: Uri, name: String, pdf: Boolean, taken: Boolean = false) = scope.launch {
         try {
             onPicked(
                 if (pdf) context.readPdf(uri)
                 else
-                    context.readImage(uri)?.let { Attachment(name, it, it) }
+                    context.readImage(uri)?.let { Attachment(name, it, it, taken = taken) }
                         ?: throw UserError("Gambar tidak dapat dibuka. Pilih foto lain.")
             )
         } catch (e: UserError) {
@@ -221,7 +221,7 @@ actual fun rememberAttachmentPicker(onPicked: (Attachment) -> Unit): AttachmentP
     }
     val camera =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-            if (ok) take(target, "Foto kamera.jpg", false)
+            if (ok) take(target, "Foto kamera.jpg", false, true)
         }
     val gallery =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->

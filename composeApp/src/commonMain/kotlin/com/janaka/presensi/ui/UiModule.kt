@@ -23,6 +23,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val uiModule = module {
+    single { PhotoMarker(get(), get(), get(), get()) }
     viewModelOf(::AppViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::MonthViewModel)

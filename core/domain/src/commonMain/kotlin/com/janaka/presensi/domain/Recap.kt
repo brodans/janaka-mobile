@@ -83,7 +83,9 @@ object Recap {
                 )
             }
         exemptions
-            .firstOrNull { it.tanggal == day }
+            // Bila keduanya tercatat, kendala teknis didahulukan seperti pada Admin.
+            .filter { it.tanggal == day }
+            .minByOrNull { if (it.jenis == "KEGIATAN") 1 else 0 }
             ?.let {
                 val status = if (it.jenis == "KEGIATAN") DayStatus.KEGIATAN else DayStatus.KENDALA
                 return base.copy(status = status, note = it.keterangan.ifBlank { status.label })

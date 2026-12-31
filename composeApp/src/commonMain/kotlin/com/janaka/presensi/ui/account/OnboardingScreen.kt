@@ -60,7 +60,7 @@ private val SLIDES =
         Slide(
             Icons.Rounded.Face,
             "Presensi dengan wajah",
-            "Ikuti petunjuk singkat seperti tersenyum lalu berkedip. Foto terambil sendiri dan diberi watermark waktu serta lokasi.",
+            "Arahkan wajah ke bingkai lalu kedipkan mata. Foto terambil sendiri dan diberi watermark waktu serta lokasi.",
         ),
         Slide(
             Icons.Rounded.LocationOn,
