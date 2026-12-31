@@ -18,11 +18,11 @@
 - Akurasi atau radius persis di batas: diterima.
 
 ## Tasks
-- [ ] 1. Domain: geo, waktu, jadwal, rekap, validasi, versi + tes
-- [ ] 2. Rules Admin: pengunci perangkat + tes emulator
-- [ ] 3. Data: Firebase, Cloudinary, antrean, lokasi, keamanan, updater
-- [ ] 4. UI: tema, navigasi, login, beranda
-- [ ] 5. Kamera, liveness, watermark, alur presensi
-- [ ] 6. Riwayat, aktivitas, izin, jadwal, rekap, zona, informasi, profil, pengaturan
-- [ ] 7. Aplikasi Android, CI, rilis, updater
+- [x] 1. Domain: geo, waktu, jadwal, rekap, validasi, versi + tes
+- [x] 2. Rules Admin: pengunci perangkat + tes emulator
+- [x] 3. Data: Firebase, Cloudinary, antrean, lokasi, keamanan, updater
+- [x] 4. UI: tema, navigasi, login, beranda
+- [x] 5. Kamera, liveness, watermark, alur presensi
+- [x] 6. Riwayat, aktivitas, izin, jadwal, rekap, zona, informasi, profil, pengaturan
+- [x] 7. Aplikasi Android, CI, rilis, updater
 - [ ] 8. Verifikasi dan penghapusan JANAKA-Tauri
