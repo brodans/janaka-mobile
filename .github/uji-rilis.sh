@@ -9,6 +9,7 @@ adb shell settings put global hide_error_dialogs 1
 tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 keytool -genkeypair -keystore /tmp/uji.jks -storepass android -alias uji -keyalg RSA -dname CN=uji 2>/dev/null
 "$tools/apksigner" sign --ks /tmp/uji.jks --ks-pass pass:android --out /tmp/rilis.apk "$(ls $out/github/release/*.apk)"
+bash .github/uji-pasang.sh /tmp/rilis.apk || exit 1
 adb install -g /tmp/rilis.apk
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"
