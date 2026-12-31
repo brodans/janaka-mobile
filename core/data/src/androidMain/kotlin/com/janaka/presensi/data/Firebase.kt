@@ -17,16 +17,17 @@ import kotlinx.coroutines.flow.callbackFlow
 
 /** Diinisialisasi dari konfigurasi build, sehingga google-services.json tidak perlu masuk repo. */
 class Firebase(context: Context, config: AppConfig) {
-    private val app: FirebaseApp = FirebaseApp.getApps(context).firstOrNull()
-        ?: FirebaseApp.initializeApp(
-            context,
-            FirebaseOptions.Builder()
-                .setApiKey(config.firebaseApiKey)
-                .setApplicationId(config.firebaseAppId)
-                .setProjectId(config.firebaseProjectId)
-                .setGcmSenderId(config.firebaseSenderId)
-                .build(),
-        )
+    private val app: FirebaseApp =
+        FirebaseApp.getApps(context).firstOrNull()
+            ?: FirebaseApp.initializeApp(
+                context,
+                FirebaseOptions.Builder()
+                    .setApiKey(config.firebaseApiKey)
+                    .setApplicationId(config.firebaseAppId)
+                    .setProjectId(config.firebaseProjectId)
+                    .setGcmSenderId(config.firebaseSenderId)
+                    .build(),
+            )
     val auth: FirebaseAuth = FirebaseAuth.getInstance(app)
     val db: FirebaseFirestore = FirebaseFirestore.getInstance(app)
 }
@@ -37,25 +38,39 @@ internal fun Query.snapshots(): Flow<QuerySnapshot> = callbackFlow {
     awaitClose { reg.remove() }
 }
 
-internal fun com.google.firebase.firestore.DocumentReference.snapshots(): Flow<DocumentSnapshot> = callbackFlow {
-    val reg = addSnapshotListener(MetadataChanges.INCLUDE) { value, _ -> if (value != null) trySend(value) }
-    awaitClose { reg.remove() }
-}
+internal fun com.google.firebase.firestore.DocumentReference.snapshots(): Flow<DocumentSnapshot> =
+    callbackFlow {
+        val reg =
+            addSnapshotListener(MetadataChanges.INCLUDE) { value, _ ->
+                if (value != null) trySend(value)
+            }
+        awaitClose { reg.remove() }
+    }
 
 /** Dokumen lama bisa menyimpan angka sebagai teks atau sebaliknya; pembacaan dibuat toleran. */
 internal fun DocumentSnapshot.str(vararg keys: String): String =
-    keys.firstNotNullOfOrNull { k -> get(k)?.takeIf { it is String || it is Number }?.toString()?.takeIf(String::isNotBlank) }.orEmpty()
+    keys
+        .firstNotNullOfOrNull { k ->
+            get(k)?.takeIf { it is String || it is Number }?.toString()?.takeIf(String::isNotBlank)
+        }
+        .orEmpty()
 
-internal fun Any?.asInt(): Int? = when (this) {
-    is Number -> toInt()
-    is String -> trim().toDoubleOrNull()?.toInt()
-    else -> null
-}
+internal fun Any?.asInt(): Int? =
+    when (this) {
+        is Number -> toInt()
+        is String -> trim().toDoubleOrNull()?.toInt()
+        else -> null
+    }
 
 internal fun DocumentSnapshot.int(key: String): Int? = get(key).asInt()
-internal fun DocumentSnapshot.dbl(vararg keys: String): Double? =
-    keys.firstNotNullOfOrNull { k -> (get(k) as? Number)?.toDouble() ?: (get(k) as? String)?.toDoubleOrNull() }
+
+internal fun DocumentSnapshot.dbl(vararg keys: String): Double? = keys.firstNotNullOfOrNull { k ->
+    (get(k) as? Number)?.toDouble() ?: (get(k) as? String)?.toDoubleOrNull()
+}
+
 internal fun DocumentSnapshot.notFalse(key: String): Boolean = get(key) != false
 
 internal val Throwable.isDenied: Boolean
-    get() = (this as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+    get() =
+        (this as? FirebaseFirestoreException)?.code ==
+            FirebaseFirestoreException.Code.PERMISSION_DENIED

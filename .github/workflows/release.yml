@@ -1,4 +1,4 @@
-name: Rilis APK
+name: Rilis APK dan AAB
 
 # Naikkan version-name dan version-code di gradle/libs.versions.toml, lalu dorong tag v<version-name>.
 on:
@@ -26,7 +26,7 @@ jobs:
       - name: Uji aturan presensi
         run: ./gradlew :core:domain:jvmTest --console=plain
 
-      - name: Bangun dan tanda tangani APK
+      - name: Bangun dan tanda tangani APK serta AAB
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -41,22 +41,26 @@ jobs:
         run: |
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
-          ./gradlew :androidApp:assembleRelease --no-configuration-cache --console=plain
+          ./gradlew :androidApp:assembleGithubRelease :androidApp:bundlePlayRelease --no-configuration-cache --console=plain
           rm -f "$KEYSTORE_FILE"
 
       - name: Periksa tanda tangan
         run: |
-          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
+          apk=androidApp/build/outputs/apk/github/release/androidApp-github-release.apk
+          aab=androidApp/build/outputs/bundle/playRelease/androidApp-play-release.aab
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          jarsigner -verify -strict "$aab" | tee /tmp/aab.txt || true
+          grep -q "jar verified" /tmp/aab.txt || { echo "::error::AAB belum ditandatangani"; exit 1; }
           mv "$apk" "JANAKA-Presensi-$VERSION.apk"
+          mv "$aab" "JANAKA-Presensi-$VERSION.aab"
 
       - name: Terbitkan rilis
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "JANAKA-Presensi-$VERSION.apk" --title "JANAKA Presensi $VERSION" --generate-notes --latest
+          gh release create "$GITHUB_REF_NAME" "JANAKA-Presensi-$VERSION.apk" "JANAKA-Presensi-$VERSION.aab" --title "JANAKA Presensi $VERSION" --generate-notes --latest
 
       - uses: actions/upload-artifact@v7
         with:
           name: mapping-${{ env.VERSION }}
-          path: androidApp/build/outputs/mapping/release/mapping.txt
+          path: androidApp/build/outputs/mapping/*/mapping.txt

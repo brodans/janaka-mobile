@@ -24,49 +24,88 @@ import org.koin.core.context.GlobalContext
 object Reminders {
     private const val DAY = "day"
     private const val OUT = "out"
-    private val koin get() = GlobalContext.get()
+    private val koin
+        get() = GlobalContext.get()
 
     private class Event(val day: String, val out: Boolean, val atMillis: Long)
 
     private fun nextEvent(data: ScheduleData, now: Long, before: Int): Event? {
         val today = Clock.dayKey(now)
-        val midnight = now - Clock.local(now).let { (it.hour * 3600L + it.minute * 60 + it.second) * 1000 } - now % 1000
-        return (-1..7).flatMap { n ->
-            val day = Clock.plusDays(today, n)
-            val shift = Schedule.of(day, data).shift ?: return@flatMap emptyList()
-            val w = Schedule.window(shift)
-            fun at(minute: Int) = midnight + (n * 1440L + minute) * 60_000
-            listOf(Event(day, false, at(w.start - before)), Event(day, true, at(w.end)))
-        }.filter { it.atMillis > now + 1_000 }.minByOrNull { it.atMillis }
+        val midnight =
+            now -
+                Clock.local(now).let { (it.hour * 3600L + it.minute * 60 + it.second) * 1000 } -
+                now % 1000
+        return (-1..7)
+            .flatMap { n ->
+                val day = Clock.plusDays(today, n)
+                val shift = Schedule.of(day, data).shift ?: return@flatMap emptyList()
+                val w = Schedule.window(shift)
+                fun at(minute: Int) = midnight + (n * 1440L + minute) * 60_000
+                listOf(Event(day, false, at(w.start - before)), Event(day, true, at(w.end)))
+            }
+            .filter { it.atMillis > now + 1_000 }
+            .minByOrNull { it.atMillis }
     }
 
-    private fun pending(context: Context, event: Event?) = PendingIntent.getBroadcast(
-        context, 1, Intent(context, ReminderReceiver::class.java).putExtra(DAY, event?.day).putExtra(OUT, event?.out),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun pending(context: Context, event: Event?) =
+        PendingIntent.getBroadcast(
+            context,
+            1,
+            Intent(context, ReminderReceiver::class.java)
+                .putExtra(DAY, event?.day)
+                .putExtra(OUT, event?.out),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     suspend fun reschedule(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val prefs = koin.get<LocalStore>().preferences.value
-        val session = withTimeoutOrNull(8_000) { koin.get<AuthRepository>().session.first { it !is Session.Loading } }
-        if (!prefs.reminders || session is Session.SignedOut) return alarms.cancel(pending(context, null))
-        val data = withTimeoutOrNull(8_000) { koin.get<WorkRepository>().schedule().first { it.shifts.isNotEmpty() } } ?: return
+        val session =
+            withTimeoutOrNull(8_000) {
+                koin.get<AuthRepository>().session.first { it !is Session.Loading }
+            }
+        if (!prefs.reminders || session is Session.SignedOut)
+            return alarms.cancel(pending(context, null))
+        val data =
+            withTimeoutOrNull(8_000) {
+                koin.get<WorkRepository>().schedule().first { it.shifts.isNotEmpty() }
+            } ?: return
         val now = koin.get<TrustedClock>().displayMillis()
         val event = nextEvent(data, now, prefs.reminderMinutes) ?: return
         // Tanpa izin alarm eksak; Android dapat menggesernya beberapa menit saat HP tidur.
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + event.atMillis - now, pending(context, event))
+        alarms.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + event.atMillis - now,
+            pending(context, event),
+        )
     }
 
     suspend fun fire(context: Context, intent: Intent) {
         val day = intent.getStringExtra(DAY) ?: return
         val out = intent.getBooleanExtra(OUT, false)
-        val row = withTimeoutOrNull(5_000) { koin.get<WorkRepository>().attendance(day, day).first() }?.get(day)
+        val row =
+            withTimeoutOrNull(5_000) { koin.get<WorkRepository>().attendance(day, day).first() }
+                ?.get(day)
         val store = koin.get<LocalStore>()
         when {
             !out && row?.checkInTime.isNullOrBlank() ->
-                Notifications.post(context, store, Notifications.REMINDER, "in-$day", "Waktunya presensi masuk", "Jam kerja mulai ${store.preferences.value.reminderMinutes} menit lagi.")
+                Notifications.post(
+                    context,
+                    store,
+                    Notifications.REMINDER,
+                    "in-$day",
+                    "Waktunya presensi masuk",
+                    "Jam kerja mulai ${store.preferences.value.reminderMinutes} menit lagi.",
+                )
             out && row != null && row.checkInTime.isNotBlank() && row.checkOutTime.isBlank() ->
-                Notifications.post(context, store, Notifications.REMINDER, "out-$day", "Waktunya presensi pulang", "Jam kerja selesai. Jangan lupa presensi pulang.")
+                Notifications.post(
+                    context,
+                    store,
+                    Notifications.REMINDER,
+                    "out-$day",
+                    "Waktunya presensi pulang",
+                    "Jam kerja selesai. Jangan lupa presensi pulang.",
+                )
         }
     }
 }

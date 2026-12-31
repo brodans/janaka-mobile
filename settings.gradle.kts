@@ -5,6 +5,7 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -14,6 +15,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "JANAKA-Mobile"
+
 include(":androidApp", ":composeApp", ":core:domain", ":core:data")
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

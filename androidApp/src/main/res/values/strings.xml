@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">JANAKA</string>
+    <string name="widget_name">Presensi hari ini</string>
+    <string name="widget_description">Jam masuk, jam pulang, dan jadwal hari ini</string>
+    <string name="shortcut_punch">Presensi</string>
+    <string name="shortcut_punch_long">Mulai presensi</string>
+    <string name="shortcut_activity">Aktivitas</string>
+    <string name="shortcut_activity_long">Catat aktivitas</string>
+    <string name="shortcut_leave">Ajukan izin</string>
+    <string name="shortcut_leave_long">Ajukan izin atau cuti</string>
 </resources>

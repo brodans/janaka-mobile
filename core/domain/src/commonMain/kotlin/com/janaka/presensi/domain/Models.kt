@@ -24,8 +24,29 @@ data class Profile(
     val isActive: Boolean = true,
     val boundDeviceId: String = "",
     val boundDeviceLabel: String = "",
+    val gelarDepan: String = "",
+    val gelarBelakang: String = "",
+    val kodeUnor: String = "",
+    val idJabatan: String = "",
+    val idKelasJabatan: String = "",
+    val kodeGolongan: String = "",
+    val npwp: String = "",
+    val rekening: String = "",
 ) {
-    val isStaff: Boolean get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD", "ADMIN_KEUANGAN")
+    val fullName: String
+        get() =
+            listOf(gelarDepan, displayName).filter { it.isNotBlank() }.joinToString(" ") +
+                if (gelarBelakang.isBlank()) "" else ", $gelarBelakang"
+
+    /** Admin OPD hanya melihat instansinya sendiri. */
+    val seesAllAgencies: Boolean
+        get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_KEUANGAN")
+
+    val canApprove: Boolean
+        get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD")
+
+    val isStaff: Boolean
+        get() = role in setOf("SUPER_ADMIN", "ADMIN", "ADMIN_OPD", "ADMIN_KEUANGAN")
 }
 
 @Serializable
@@ -55,10 +76,17 @@ data class Shift(
     val checkInClosesAfter: Int? = null,
     val checkOutOpensBefore: Int? = null,
     val checkOutClosesAfter: Int? = null,
+    /** Waktu efektif harian maksimal dalam menit; null berarti sepanjang jam kerja. */
+    val effectiveMinutes: Int? = null,
 )
 
 @Serializable
-data class RosterType(val id: String, val nama: String = "", val libur: Boolean = false, val idJamKerja: String = "")
+data class RosterType(
+    val id: String,
+    val nama: String = "",
+    val libur: Boolean = false,
+    val idJamKerja: String = "",
+)
 
 /** Semua yang dibutuhkan untuk menentukan jadwal pegawai pada suatu tanggal. */
 @Serializable
@@ -90,6 +118,15 @@ data class Attendance(
     val zoneName: String = "",
     val shiftName: String = "",
     val status: String = "",
+    val checkInLat: Double? = null,
+    val checkInLng: Double? = null,
+    val checkOutLat: Double? = null,
+    val checkOutLng: Double? = null,
+    val checkInAccuracy: Double? = null,
+    val checkOutAccuracy: Double? = null,
+    val userId: String = "",
+    val flagged: Boolean = false,
+    val flags: String = "",
 )
 
 @Serializable
@@ -99,6 +136,7 @@ data class PermissionType(
     val maxDays: Int = 1,
     val requiresAttachment: Boolean = false,
     val isActive: Boolean = true,
+    val category: String = "",
 )
 
 @Serializable
@@ -113,6 +151,10 @@ data class Permission(
     val attachmentUrl: String = "",
     val status: String = "PENDING",
     val reviewedBy: String = "",
+    val createdAtMillis: Long = 0,
+    val userId: String = "",
+    val userName: String = "",
+    val employeeNumber: String = "",
 )
 
 @Serializable
@@ -126,6 +168,11 @@ data class Activity(
     val address: String = "",
     /** PENDING, APPROVED, atau REJECTED dari verifikasi Admin. */
     val status: String = "PENDING",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val userId: String = "",
+    val userName: String = "",
+    val employeeNumber: String = "",
 )
 
 @Serializable
@@ -145,7 +192,10 @@ data class Info(
 data class DayExemption(val tanggal: String, val jenis: String, val keterangan: String = "")
 
 @Serializable
-enum class PunchMode { IN, OUT }
+enum class PunchMode {
+    IN,
+    OUT,
+}
 
 @Serializable
 data class Fix(
