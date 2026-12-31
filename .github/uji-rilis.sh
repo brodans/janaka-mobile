@@ -4,6 +4,8 @@ set -uo pipefail
 out=androidApp/build/outputs/apk
 app=com.janaka.presensi
 mkdir -p layar
+# Peluncur emulator yang lambat memunculkan dialog yang menutupi aplikasi.
+adb shell settings put global hide_error_dialogs 1
 tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 keytool -genkeypair -keystore /tmp/uji.jks -storepass android -alias uji -keyalg RSA -dname CN=uji 2>/dev/null
 "$tools/apksigner" sign --ks /tmp/uji.jks --ks-pass pass:android --out /tmp/rilis.apk "$(ls $out/github/release/*.apk)"

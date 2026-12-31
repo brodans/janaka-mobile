@@ -4,6 +4,8 @@ set -uo pipefail
 out=androidApp/build/outputs/apk
 app=com.janaka.presensi
 mkdir -p layar
+# Peluncur emulator yang lambat memunculkan dialog yang menutupi aplikasi.
+adb shell settings put global hide_error_dialogs 1
 adb install -g "$(ls $out/github/debug/*.apk)"
 adb install "$(ls $out/androidTest/github/debug/*.apk)"
 adb logcat -c
