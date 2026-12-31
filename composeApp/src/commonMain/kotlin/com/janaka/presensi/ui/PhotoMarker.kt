@@ -9,6 +9,7 @@ import com.janaka.presensi.domain.PunchRules
 import com.janaka.presensi.domain.Session
 import com.janaka.presensi.domain.TrustedClock
 import com.janaka.presensi.domain.UserError
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** `Kamis, 31 Desember 2026 · 10:05:12 WIB` */
