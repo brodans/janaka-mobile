@@ -8,6 +8,7 @@ import com.janaka.presensi.domain.Clock
 import com.janaka.presensi.domain.LeaveUsage
 import com.janaka.presensi.domain.OutboxRepository
 import com.janaka.presensi.domain.Payload
+import com.janaka.presensi.domain.PerformanceRepository
 import com.janaka.presensi.domain.Permission
 import com.janaka.presensi.domain.PermissionType
 import com.janaka.presensi.domain.SendResult
@@ -31,12 +32,14 @@ class LeaveViewModel(
     private val outbox: OutboxRepository,
     private val clock: TrustedClock,
     private val marker: PhotoMarker,
+    performance: PerformanceRepository,
 ) : ActionViewModel() {
     val attachment = MutableStateFlow<Attachment?>(null)
 
     fun attach(picked: Attachment) = act { attachment.value = marker.mark(picked) }
 
     val items: StateFlow<List<Permission>?> = share(work.permissions(), null)
+    val locked = share(performance.lockedMonths(), emptySet())
     val types = share(work.permissionTypes(), emptyList<PermissionType>())
     val today: String
         get() = Clock.dayKey(clock.displayMillis())
@@ -52,6 +55,7 @@ class LeaveViewModel(
         Validation.permission(type, start, end, reason, attachment.value != null)?.let {
             throw UserError(it)
         }
+        Validation.locked(start, end, locked.value)?.let { throw UserError(it) }
         val clash =
             items.value.orEmpty().any {
                 it.status in setOf("PENDING", "APPROVED", "QUEUED") &&

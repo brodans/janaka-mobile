@@ -80,9 +80,21 @@ class WalkTest {
         return false
     }
 
+    /** Judul bisa bertulisan sama dengan tombol, jadi yang bisa ditekan didahulukan. */
+    private fun button(text: String, wait: Long): UiObject2? {
+        find(By.text(text), wait) ?: return find(By.desc(text), 300)
+        val all = device.findObjects(By.text(text))
+        return all.filter { it.isClickable || it.parent?.isClickable == true }
+            .maxByOrNull { it.visibleCenter.y } ?: all.firstOrNull()
+    }
+
     private fun tap(text: String, name: String? = null): Boolean {
         val done = click {
-            find(By.text(text), 2_000) ?: find(By.desc(text), 700) ?: scrollTo(By.text(text))
+            button(text, 2_000)
+                ?: scrollTo(By.text(text))?.let {
+                    Thread.sleep(500)
+                    button(text, 500)
+                }
         }
         if (!done) {
             missing += text
@@ -93,6 +105,44 @@ class WalkTest {
         return true
     }
 
+    private fun toTop() {
+        repeat(3) {
+            device.swipe(
+                device.displayWidth / 2,
+                device.displayHeight * 2 / 5,
+                device.displayWidth / 2,
+                device.displayHeight * 4 / 5,
+                12,
+            )
+        }
+        Thread.sleep(400)
+    }
+
+    private fun launch(target: String) =
+        context.startActivity(
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.TARGET, target)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+
+    /**
+     * Setiap menu dibuka dari Semua Menu, sehingga satu kegagalan tidak merusak yang berikutnya.
+     */
+    private fun allMenus() {
+        if (find(By.text("Semua menu"), 1_500) == null) {
+            launch("home")
+            find(By.text("Beranda"), 5_000)
+            toTop()
+            // Tautan "Semua" pada Informasi berada di bawah, jadi diambil yang teratas.
+            click {
+                find(By.text("Semua"), 2_000)
+                device.findObjects(By.text("Semua")).minByOrNull { it.visibleCenter.y }
+            }
+            find(By.text("Semua menu"), 3_000)
+        }
+        toTop()
+    }
+
     private fun back() {
         if (!click { find(By.desc("Kembali"), 1_500) }) device.pressBack()
         Thread.sleep(500)
@@ -100,6 +150,7 @@ class WalkTest {
 
     /** Layar panjang difoto dua kali: atas dan bawah. */
     private fun open(menu: String, inside: () -> Unit = {}) {
+        allMenus()
         if (!tap(menu, menu)) return
         inside()
         back()
@@ -130,8 +181,8 @@ class WalkTest {
         tap("Profil", "tab-profil")
         down("profil")
         tap("Beranda")
-        repeat(3) { device.swipe(device.displayWidth / 2, 700, device.displayWidth / 2, 1_800, 15) }
-        tap("Semua", "semua-menu")
+        allMenus()
+        shot("semua-menu")
         listOf("Aktivitas", "Jadwal", "Lokasi", "Cek kesiapan").forEach { open(it) }
         open("Kinerja") { down("kinerja") }
         open("Kegiatan") { tap("Catat kegiatan", "form-kegiatan").also { if (it) back() } }
@@ -181,6 +232,9 @@ class WalkTest {
         store.update { it.copy(theme = "LIGHT") }
         walk()
         store.update { it.copy(theme = "DARK") }
+        launch("home")
+        find(By.text("Beranda"), 5_000)
+        toTop()
         walk()
         assertTrue("Tidak ditemukan: $missing", missing.isEmpty())
     }

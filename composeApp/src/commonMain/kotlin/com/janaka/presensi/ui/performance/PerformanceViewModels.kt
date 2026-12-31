@@ -139,7 +139,7 @@ class TasksViewModel(
         get() = Clock.dayKey(clock.displayMillis())
 
     val duties: StateFlow<List<Duty>> = share(performance.duties(), emptyList())
-    private val locked = share(performance.lockedMonths(), emptySet())
+    val locked = share(performance.lockedMonths(), emptySet())
 
     val state: StateFlow<TasksState?> =
         share(

@@ -250,6 +250,8 @@ fun TaskFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
     val vm: TasksViewModel = koinViewModel()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val duties by vm.duties.collectAsStateWithLifecycle()
+    // Dikumpulkan di sini supaya pemeriksaan bulan terkunci memakai data terbaru.
+    vm.locked.collectAsStateWithLifecycle()
     var kind by rememberSaveable { mutableStateOf(TaskForm.KINDS.first()) }
     var title by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }

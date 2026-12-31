@@ -2,6 +2,7 @@ package com.janaka.presensi.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDateTime
@@ -202,6 +203,10 @@ class PerformanceTest {
         )
         assertTrue(Validation.task(form, "2025-12-09", emptySet())!!.contains("belum terjadi"))
         assertTrue(Validation.task(form, "2025-12-10", setOf("2025-12"))!!.contains("dikunci"))
+        // Rentang yang berakhir atau melewati bulan terkunci juga ditolak.
+        assertNotNull(Validation.locked("2025-11-30", "2025-12-01", setOf("2025-12")))
+        assertNotNull(Validation.locked("2025-11-30", "2026-01-02", setOf("2025-12")))
+        assertNull(Validation.locked("2025-11-01", "2025-11-30", setOf("2025-12")))
         assertEquals(1560, form.copy(endDay = "2025-12-11").minutes)
     }
 

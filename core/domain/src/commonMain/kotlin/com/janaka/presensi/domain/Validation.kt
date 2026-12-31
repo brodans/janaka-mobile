@@ -36,10 +36,15 @@ object Validation {
             f.startDay > today -> "Kegiatan yang belum terjadi tidak bisa dicatat."
             f.minutes <= 0 -> "Waktu selesai harus setelah waktu mulai."
             f.minutes > 31 * 1440 -> "Satu kegiatan paling lama 31 hari."
-            f.startDay.take(7) in lockedMonths ->
-                "Periode ${Clock.monthName(f.startDay.take(7))} sudah dikunci admin."
-            else -> null
+            else -> locked(f.startDay, f.end.take(10), lockedMonths)
         }
+
+    /** Data pada periode TPP yang sudah diposting tidak boleh berubah, sama seperti di Admin. */
+    fun locked(start: String, end: String, lockedMonths: Set<String>): String? =
+        lockedMonths
+            .filter { it >= start.take(7) && it <= end.take(7) }
+            .minOrNull()
+            ?.let { "Periode ${Clock.monthName(it)} sudah dikunci admin." }
 
     fun pin(value: String): String? =
         when {

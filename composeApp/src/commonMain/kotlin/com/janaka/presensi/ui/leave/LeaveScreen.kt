@@ -332,8 +332,9 @@ fun LeaveFormScreen(onBack: () -> Unit, onDone: (String) -> Unit) {
     val attachment by vm.attachment.collectAsStateWithLifecycle()
     val type = types.firstOrNull { it.id == typeId }
     val days = Clock.dayCount(start, end)
-    // Dikumpulkan di sini supaya pemeriksaan tanggal bentrok memakai data terbaru.
+    // Dikumpulkan di sini supaya pemeriksaan bentrok dan bulan terkunci memakai data terbaru.
     vm.items.collectAsStateWithLifecycle()
+    vm.locked.collectAsStateWithLifecycle()
     Messages(vm.messages)
 
     Page("Ajukan izin", onBack) { pad ->
